@@ -28,7 +28,8 @@
 
 \begin{abstract}
 Raport podsumowuje dodatkowe eksperymenty wykonane po wysłaniu artykułu do recenzji. Nie stanowią one
-zmiany wysłanej wersji artykułu. Porównano sześć sposobów agregacji głosów kolejnych neuronów oraz
+zmiany wysłanej wersji artykułu. Porównano sześć zadanych sposobów agregacji głosów oraz dwa warianty
+głosowania z wagami uczonymi na części treningowej, a także
 przeanalizowano szerokość pasa i empiryczny signed margin w geometriach $L_2$ i $L_\infty$.
 Eksperyment przeprowadzono na zbiorze colon cancer za pomocą 10-krotnej walidacji krzyżowej powtórzonej
 10 razy, osobno dla modeli CPL, SVM i regresji logistycznej w reżimach low-, high- oraz high-top5.
@@ -288,6 +289,77 @@ dla CPL-high, natomiast dla CPL-low pozostaje niepewna.
 Koszt eksperymentu wynika niemal w całości z trenowania neuronów; przeliczenie sześciu strategii głosowania
 na podstawie zapisanych wyników jest pomijalne. Szczegółowe czasy podano w suplemencie.
 
+\section{Uczone głosowanie marginesowe}
+
+Stałe reguły głosowania nie uwzględniają, czy błędy kolejnych neuronów są komplementarne. Dlatego wykonano
+dodatkowy eksperyment, w którym neurony pozostawiono bez zmian, a dla każdego splitu i każdej głębokości
+uczono wyłącznie ich wag. Niech
+\[
+g_{ik}^{(q)}=\frac{f_k(x_i)}{\lVert w_k\rVert_q},
+\qquad q\in\{2,1\},
+\]
+oznacza znormalizowany score neuronu $k$ dla obiektu treningowego $i$. Wagi wyznaczano przez wypukły problem
+\[
+\min_{\alpha\geq 0,\;\mathbf 1^\top\alpha=1}
+\sum_i v_i\log\!\left(1+exp\left[-y_i
+\sum_{k=1}^{m}\alpha_k g_{ik}^{(q)}\right]\right)
++\lambda\lVert\alpha\rVert_2^2,
+\qquad \lambda=0.01,
+\]
+gdzie $v_i$ są znormalizowanymi wagami równoważącymi klasy. Dla $q=2$ otrzymujemy learned-margin $L_2$,
+a dla $q=1$---learned-margin $L_\infty$. Ograniczenie simpleksowe usuwa dowolność skali, nieujemność zapobiega
+odwracaniu głosów, a kara kwadratowa ogranicza rozwiązania skrajnie skoncentrowane. Optymalizację wykonywano
+niezależnie dla każdej głębokości, używając wyłącznie zapisanych score'ów i etykiet części treningowej danego
+splitu. Etykiety testowe służyły dopiero do oceny.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{colon_learned_margin_voting_panel.png}
+\caption{Średnia test accuracy uczonego głosowania marginesowego na tle uniform i obu wariantów
+sample-distance. Blade linie są metodami bez uczonych wag, a linie z markerami---wariantami uczonymi na
+części treningowej. Punkty należy interpretować razem z panelem dostępności splitów.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrr@{\quad}rr}
+\toprule
+Model & Reżim & \multicolumn{2}{c}{Learned $L_2$} & \multicolumn{2}{c}{Learned $L_\infty$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & Accuracy & $n$ & Accuracy & $n$ \\
+\midrule
+CPL & low & 0.7700 & 2 & \textbf{0.7731} & 3 \\
+CPL & high & 0.8362 & 4 & \textbf{0.8476} & 2 \\
+CPL & high-top5 & \textbf{0.8629} & 8 & 0.8574 & 4 \\
+SVM & low & \textbf{0.8586} & 2 & 0.8571 & 2 \\
+SVM & high & \textbf{0.8471} & 3 & 0.8407 & 2 \\
+SVM & high-top5 & 0.8567 & 4 & \textbf{0.8617} & 23 \\
+Logreg & low & \textbf{0.8524} & 1 & \textbf{0.8524} & 1 \\
+Logreg & high & \textbf{0.8667} & 1 & \textbf{0.8667} & 1 \\
+Logreg & high-top5 & 0.8593 & 4 & \textbf{0.8605} & 12 \\
+\bottomrule
+\end{tabular}
+\caption{Najlepsza średnia test accuracy uczonych wariantów, przy czym maksimum ograniczono do głębokości
+dostępnych we wszystkich 100 splitach. Wybór maksimum na tych samych wynikach CV pozostaje eksploracyjny.}
+\end{table}
+
+Uczenie wag nie daje systematycznie wyższego maksimum niż najlepsze płytkie głosowanie sample-distance.
+Zmienia jednak zachowanie głębokich zespołów: optymalizator może przypisać późnym, szkodliwym neuronom wagę
+zero. Najwyraźniej widać to dla SVM-low, SVM-high oraz wariantów high-top5, gdzie uczone krzywe pozostają
+prawie płaskie mimo silnego spadku uniform i sample-distance. Dla SVM-high-top5 przy $n=23$ learned
+$L_\infty$ poprawia accuracy względem uniform na tej samej głębokości średnio o 0.0598; opisowy 95\%
+bootstrap interval wynosi $[0.0336,0.0864]$. Nie przebija jednak najlepszego płytkiego uniform (0.8667 przy
+$n=5$). Dla logreg-high-top5 learned $L_\infty$ osiąga 0.8605 przy $n=12$, a sparowana poprawa względem
+uniform na tej głębokości wynosi 0.0450, z przedziałem $[0.0188,0.0731]$.
+
+Wynik wspiera interpretację, że uczenie wag jest przede wszystkim mechanizmem selekcji użytecznych neuronów,
+a nie gwarancją poprawy najlepszego płytkiego zespołu. W wyżej wymienionych punktach średnia liczba wag
+większych niż $10^{-8}$ wynosi odpowiednio 2.92 z 23 dla SVM-high-top5 i 4.62 z 12 dla
+logreg-high-top5. Wszystkie 36102 problemy optymalizacyjne zakończyły się statusem sukcesu. Ograniczeniem jest
+uczenie wag na in-sample score'ach neuronów oraz ustalenie $\lambda$ bez wewnętrznej walidacji. Pełna ocena
+procedury wyboru geometrii, $\lambda$ i głębokości wymaga nested CV lub niezależnego zbioru testowego.
+
 \section{Ograniczenia interpretacji}
 
 \begin{itemize}
@@ -384,6 +456,23 @@ Zaobserwowane wyniki są zgodne z tym scenariuszem: signed geometric margin na t
 gdy szerokość pasa dla SVM i regresji logistycznej może silnie rosnąć w obu geometriach. CPL-high zachowuje
 bardziej stabilne normy, ale również wykazuje stopniowe pogorszenie marginesu testowego. Oznacza to, że w
 soft-margin nie należy utożsamiać wzrostu $2/\lVert w\rVert_q$ ze wzrostem jakości separacji.
+
+\subsection*{Margines zespołu i głosowanie}
+
+Dla znormalizowanych score'ów $g_k(x)=f_k(x)/\lVert w_k\rVert_q$ oraz wag z simpleksu margines zespołu ma
+postać
+\[
+M_\alpha(x,y)=y\sum_k\alpha_k g_k(x)=\sum_k\alpha_k\,y g_k(x).
+\]
+Jest kombinacją wypukłą marginesów składowych, zatem dla każdego ustalonego obiektu
+\[
+\min_k yg_k(x)\leq M_\alpha(x,y)\leq\max_k yg_k(x).
+\]
+Głosowanie nie może więc przekroczyć najlepszego składowego marginesu dla tego samego obiektu, ale może
+wybierać różne użyteczne neurony dla rozkładu obiektów i ograniczać wpływ neuronów błędnych. Przy sumowaniu
+bez renormalizacji dodanie neuronu $m+1$ zmienia margines dokładnie o $yg_{m+1}(x)$: poprawny neuron go
+zwiększa, a błędny zmniejsza proporcjonalnie do swojej znormalizowanej pewności. Wyjaśnia to ryzyko prostego
+sample-distance voting oraz rolę uczonych wag, które mogą wyzerować neuron często wnoszący ujemny wkład.
 
 \section{Główne obserwacje i hipotezy badawcze}
 

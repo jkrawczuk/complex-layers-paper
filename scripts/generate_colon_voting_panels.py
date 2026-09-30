@@ -21,6 +21,8 @@ COLORS = {
     "sample_distance": "#d62728",
     "inverse_l1_norm": "#9467bd",
     "sample_distance_linf": "#8c564b",
+    "learned_margin_l2": "#e377c2",
+    "learned_margin_linf": "#17becf",
     "train": "#1f77b4",
     "test": "#ff7f0e",
 }
@@ -31,6 +33,8 @@ LABELS = {
     "sample_distance": r"sample distance $L_2$",
     "inverse_l1_norm": r"inverse $\|w\|_1$",
     "sample_distance_linf": r"sample distance $L_\infty$",
+    "learned_margin_l2": r"learned margin $L_2$",
+    "learned_margin_linf": r"learned margin $L_\infty$",
 }
 
 
@@ -217,6 +221,48 @@ def voting_panel():
     return path
 
 
+def learned_voting_panel():
+    fig, axes = setup_axes(
+        "Colon cancer: learned margin voting across neuron depth",
+        "mean test accuracy",
+    )
+    baseline_strategies = ("uniform", "sample_distance", "sample_distance_linf")
+    learned_strategies = ("learned_margin_l2", "learned_margin_linf")
+    for row, regime in enumerate(REGIMES):
+        for col, model in enumerate(MODELS):
+            metrics = RESULTS / model / regime / "metrics"
+            baseline_rows = read_csv(metrics / "voting_strategy_results.csv")
+            learned_rows = read_csv(metrics / "learned_margin_results.csv")
+            ax = axes[row, col]
+            for strategy in baseline_strategies:
+                selected = sorted(
+                    (r for r in baseline_rows if r["weight_metric"] == strategy),
+                    key=lambda r: int(r["n_neurons"]),
+                )
+                ax.plot(
+                    [int(r["n_neurons"]) for r in selected],
+                    [float(r["vote_accuracy"]) for r in selected],
+                    color=COLORS[strategy], linewidth=1.0, alpha=0.55,
+                    label=LABELS[strategy],
+                )
+            for strategy in learned_strategies:
+                selected = sorted(
+                    (r for r in learned_rows if r["weight_metric"] == strategy),
+                    key=lambda r: int(r["n_neurons"]),
+                )
+                ax.plot(
+                    [int(r["n_neurons"]) for r in selected],
+                    [float(r["vote_accuracy"]) for r in selected],
+                    color=COLORS[strategy], marker="o", markersize=2.5,
+                    linewidth=1.8, label=LABELS[strategy],
+                )
+            ax.legend(fontsize=6.5)
+    path = OUT / "colon_learned_margin_voting_panel.png"
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return path
+
+
 def paired_accuracy_difference_panel():
     fig, axes = setup_axes(
         "Colon cancer: paired test-accuracy difference vs uniform voting",
@@ -342,6 +388,7 @@ def main():
         geometric_margin_panel(),
         geometric_margin_linf_panel(),
         voting_panel(),
+        learned_voting_panel(),
         paired_accuracy_difference_panel(),
         feature_count_panel(),
         coverage_panel(),

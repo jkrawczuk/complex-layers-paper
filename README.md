@@ -165,6 +165,18 @@ Strategy results are written to `metrics/voting_strategy_*.csv`. Margin, timing,
 are written under `figures/voting_experiments/`. For logistic regression, `2 / ||w||_2` is reported as a
 unit-score band width rather than as a maximum-margin SVM quantity.
 
+Saved train scores also support learned margin voting without retraining the neurons. For each split and
+depth, nonnegative weights summing to one are fitted on the training fold by minimizing class-balanced
+logistic loss plus `lambda * ||alpha||_2^2`. Both L2- and L-infinity-normalized scores are evaluated:
+
+```bash
+poetry run python scripts/compute_learned_margin_voting.py \
+  --bundle-dir PATH_TO_BUNDLE --regularization 0.01
+```
+
+This writes `metrics/learned_margin_per_split_metrics.csv`, `metrics/learned_margin_results.csv`, and a JSON
+configuration record. Test labels are used only for final evaluation, not for fitting the voting weights.
+
 To cap each neuron at the `k` largest nonzero absolute coefficients and refit the same base classifier on
 that subset, pass `--top-k-features k`. Feature ranking is performed after within-split standardization, with
 feature index used as the deterministic tie-break. The refit can retain fewer than `k` active coefficients
