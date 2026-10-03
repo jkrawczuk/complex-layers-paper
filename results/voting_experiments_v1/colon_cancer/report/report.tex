@@ -360,6 +360,20 @@ logreg-high-top5. Wszystkie 36102 problemy optymalizacyjne zakończyły się sta
 uczenie wag na in-sample score'ach neuronów oraz ustalenie $\lambda$ bez wewnętrznej walidacji. Pełna ocena
 procedury wyboru geometrii, $\lambda$ i głębokości wymaga nested CV lub niezależnego zbioru testowego.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{colon_learned_active_weights_count_panel.png}
+\caption{Mediana liczby aktywnych wag, zdefiniowanych przez $\alpha_k>10^{-8}$; pas przedstawia IQR między
+dostępnymi splitami. Przerywana przekątna oznacza sytuację, w której wszystkie zbudowane neurony mają
+niezerową wagę.}
+\end{figure}
+
+Panel potwierdza, że płaskie krzywe accuracy nie wynikają z równomiernego uśredniania coraz większej liczby
+neuronów. Meta-model zachowuje mały aktywny podzbiór. Przy 31 zbudowanych neuronach mediana wynosi 2--3
+aktywne wagi dla CPL-high i SVM-high, 4 dla CPL-high-top5 oraz 3 dla SVM-high-top5. Oznacza to, że liczba
+zbudowanych neuronów jest budżetem kandydatów, natomiast efektywna głębokość zespołu jest znacznie mniejsza.
+Panel z udziałem aktywnych wag zamieszczono w suplemencie.
+
 \section{Ograniczenia interpretacji}
 
 \begin{itemize}
@@ -634,6 +648,19 @@ Logreg high-top5 & 6977.1 & 116.3 min \\
 
 Czas samego głosowania i obliczania metryk jest niewielki w porównaniu z dopasowaniem neuronów. Sześć
 strategii może być obliczanych po treningu z zapisanych score'ów, predykcji i norm współczynników.
+
+\subsection{Udział aktywnych wag}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{colon_learned_active_weights_fraction_panel.png}
+\caption{Mediana udziału aktywnych wag w liczbie dostępnych neuronów; pas przedstawia IQR. Linia przerywana
+na poziomie 1 oznacza, że wszystkie neurony są aktywne.}
+\end{figure}
+
+W konfiguracjach dochodzących do 31 neuronów udział aktywnych głosów zwykle maleje wraz z głębokością do
+około 6--16\%. Jest to druga strona stabilizacji accuracy: model może przyjmować kolejnych kandydatów bez
+proporcjonalnego zwiększania efektywnej liczby składników zespołu.
 
 \subsection{Ograniczenie diagnostyki zbieżności}
 

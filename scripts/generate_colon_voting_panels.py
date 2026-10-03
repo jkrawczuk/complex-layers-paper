@@ -263,6 +263,51 @@ def learned_voting_panel():
     return path
 
 
+def learned_active_weight_panels():
+    learned_strategies = ("learned_margin_l2", "learned_margin_linf")
+    outputs = []
+    for relative in (False, True):
+        ylabel = "active-neuron fraction (median and IQR)" if relative else "active neuron weights (median and IQR)"
+        title = (
+            "Colon cancer: fraction of active learned weights across neuron depth"
+            if relative
+            else "Colon cancer: number of active learned weights across neuron depth"
+        )
+        fig, axes = setup_axes(title, ylabel)
+        for row, regime in enumerate(REGIMES):
+            for col, model in enumerate(MODELS):
+                rows = read_csv(
+                    RESULTS / model / regime / "metrics" / "learned_margin_per_split_metrics.csv"
+                )
+                ax = axes[row, col]
+                for strategy in learned_strategies:
+                    grouped = defaultdict(list)
+                    for item in rows:
+                        if item["weight_metric"] != strategy:
+                            continue
+                        depth = int(item["n_neurons"])
+                        value = float(item["nonzero_weights"])
+                        grouped[depth].append(value / depth if relative else value)
+                    plot_median_band(ax, grouped, LABELS[strategy], COLORS[strategy])
+                max_depth = max(int(item["n_neurons"]) for item in rows)
+                if relative:
+                    ax.axhline(1.0, color="black", linestyle="--", linewidth=0.8, alpha=0.55)
+                    ax.set_ylim(0.0, 1.05)
+                else:
+                    ax.plot(
+                        [1, max_depth], [1, max_depth], color="black", linestyle="--",
+                        linewidth=0.8, alpha=0.55, label="all weights active",
+                    )
+                    ax.set_ylim(bottom=0.0)
+                ax.legend(fontsize=6.5)
+        suffix = "fraction" if relative else "count"
+        path = OUT / f"colon_learned_active_weights_{suffix}_panel.png"
+        fig.savefig(path, dpi=200)
+        plt.close(fig)
+        outputs.append(path)
+    return outputs
+
+
 def paired_accuracy_difference_panel():
     fig, axes = setup_axes(
         "Colon cancer: paired test-accuracy difference vs uniform voting",
@@ -382,7 +427,7 @@ def coverage_panel():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for path in (
+    paths = [
         margin_width_panel(),
         margin_width_linf_panel(),
         geometric_margin_panel(),
@@ -393,7 +438,9 @@ def main():
         feature_count_panel(),
         coverage_panel(),
         timing_panel(),
-    ):
+    ]
+    paths.extend(learned_active_weight_panels())
+    for path in paths:
         print(f"saved: {path}")
 
 
