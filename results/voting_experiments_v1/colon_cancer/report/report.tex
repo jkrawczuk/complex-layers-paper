@@ -17,25 +17,42 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.55em}
 
-\title{Eksperymenty z ważonym głosowaniem i marginesami\\
-\large Complex Layers na zbiorze colon cancer}
+\title{Jak powinny głosować kolejne neurony?\\
+\large Agregacja marginesowa w Complex Layers na zbiorze colon cancer}
 \author{Jerzy Krawczuk}
-\date{29 września 2026}
+\date{3 października 2026}
 
 \begin{document}
 \selectlanguage{polish}
 \maketitle
 
 \begin{abstract}
-Raport podsumowuje dodatkowe eksperymenty wykonane po wysłaniu artykułu do recenzji. Nie stanowią one
-zmiany wysłanej wersji artykułu. Porównano sześć zadanych sposobów agregacji głosów oraz dwa warianty
-głosowania z wagami uczonymi na części treningowej, a także
-przeanalizowano szerokość pasa i empiryczny signed margin w geometriach $L_2$ i $L_\infty$.
-Eksperyment przeprowadzono na zbiorze colon cancer za pomocą 10-krotnej walidacji krzyżowej powtórzonej
-10 razy, osobno dla modeli CPL, SVM i regresji logistycznej w reżimach low-, high- oraz high-top5.
+Complex Layers tworzy sekwencję klasyfikatorów liniowych na kolejno uszczuplanych zbiorach cech. Raport
+stawia jedno pytanie: jak agregować ich głosy, gdy późne neurony dysponują coraz słabszą pulą sygnału?
+Porównujemy trzy rodziny metod: głosowanie etykietami, sumowanie podpisanych odległości od hiperpłaszczyzn
+oraz głosowanie z wagami uczonymi na części treningowej. Szerokość pasa, signed margin, liczba wybieranych
+cech i dostępność późnych neuronów służą do wyjaśnienia zachowania tych metod, a nie stanowią odrębnych
+eksperymentów. Badanie obejmuje CPL, SVM i regresję logistyczną w reżimach low, high i high-top5 na zbiorze
+colon cancer, z użyciem 10-krotnej walidacji krzyżowej powtórzonej 10 razy. Proste ważenie odwrotnością normy
+nie daje stabilnej poprawy, sample-distance pomaga głównie płytkim zespołom, natomiast uczone wagi chronią
+głębokie zespoły przed degradacją przez wyzerowanie większości późnych neuronów.
 \end{abstract}
 
-\section{Konfiguracja eksperymentu}
+Eksperymenty wykonano po wysłaniu artykułu do recenzji i nie zmieniają wersji złożonej do czasopisma.
+
+\tableofcontents
+\clearpage
+
+\section{Pytanie badawcze i konstrukcja eksperymentu}
+
+Niech kolejne neurony zwracają liniowe score'y
+\[
+f_k(x)=w_k^\top x+b_k,\qquad k=1,\ldots,m.
+\]
+Każdy z nich może oddać głos etykietą, wartością score'u albo odległością od własnej granicy decyzyjnej.
+Ponieważ cechy wybrane przez neuron są następnie usuwane, jakość kolejnych głosów nie musi być jednakowa.
+Badamy zatem, czy korzystniejsze jest traktowanie wszystkich neuronów jednakowo, ważenie ich geometryczną
+siłą decyzji, czy nauczenie ich wiarygodności na foldzie treningowym.
 
 Zbiór colon cancer zawiera 62 obiekty, 2000 cech ekspresji genów i dwie klasy diagnostyczne. Dla każdej
 konfiguracji zastosowano repeated stratified cross-validation: 10 foldów i 10 powtórzeń, łącznie 100 splitów.
@@ -61,21 +78,23 @@ jako program liniowy, SVM używa squared hinge loss, a regresja logistyczna---lo
 karą optymalizacyjną; służy do późniejszego pomiaru geometrii euklidesowej. Ponieważ karą we wszystkich
 modelach jest L1, równolegle analizowana jest naturalnie dualna geometria $L_\infty$.
 
-Reżim high-top5 używa tej samej wartości $C$ co high, lecz ogranicza każdy neuron do maksymalnie pięciu cech.
+Reżimy low i high odtwarzają dwa poziomy regularyzacji z wcześniejszego eksperymentu. Reżim high-top5 jest
+eksperymentem kontrolnym: używa tej samej wartości $C$ co high, lecz ogranicza każdy neuron do maksymalnie pięciu cech.
 Najpierw dopasowywany jest zwykły model L1 na całej aktualnie dostępnej puli cech. Jeżeli ma więcej niż pięć
 niezerowych współczynników, wybieranych jest pięć największych wartości $|w_j|$ (remisy rozstrzyga indeks
 cechy), po czym ten sam typ modelu jest ponownie dopasowywany tylko na tych cechach. Z puli dla następnego
 neuronu usuwa się cechy aktywne po reficie. Jest to deterministyczna heurystyka ``co najwyżej 5'', a nie
 rozwiązanie dokładnego problemu optymalizacyjnego z warunkiem $\lVert w\rVert_0=5$.
 
-\section{Sześć sposobów głosowania}
+\section{Metody agregacji głosów}
 
 Niech wynik liniowy neuronu $i$ będzie równy
 \[
 f_i(x)=w_i^\top x+b_i.
 \]
 
-Porównano następujące strategie:
+Pierwsze sześć strategii nie wymaga uczenia dodatkowego modelu. Tworzą dwie rodziny: głosowanie etykietami
+ze stałą wagą neuronu oraz głosowanie signed distance, w którym siła głosu zależy również od próbki.
 
 \begin{enumerate}
 \item \textbf{Uniform voting}: każdy neuron oddaje głos o tej samej wadze.
@@ -118,10 +137,22 @@ D_i^{(\infty)}(x)=\frac{|f_i(x)|}{\lVert w_i\rVert_1},
 \]
 \end{enumerate}
 
-Wszystkie strategie są obliczane z tych samych dopasowanych neuronów. Zmiana sposobu głosowania nie wymaga
-ponownego treningu i nie korzysta z etykiet testowych.
+Do tej listy dodajemy trzecią rodzinę: \textbf{learned-margin voting}. Jej wejściem jest wektor podpisanych
+odległości $[f_1(x)/\lVert w_1\rVert_q,\ldots,f_m(x)/\lVert w_m\rVert_q]$, a na foldzie treningowym uczona
+jest nieujemna waga każdego neuronu. Rozważamy ponownie $q=2$ oraz $q=1$. Szczegółową funkcję celu podajemy
+w części wynikowej, ponieważ learned voting powstało jako odpowiedź na zachowanie sześciu prostszych metod.
 
-\section{Trzy wielkości w dwóch geometriach}
+Wszystkie osiem strategii korzysta z tych samych dopasowanych neuronów. Zmiana agregacji nie wymaga
+ponownego treningu warstwy, a etykiety testowe nigdy nie są używane do wyznaczania wag.
+
+\section{Diagnostyka głosów: geometria i wyczerpywanie cech}
+
+Zanim porównamy accuracy, trzeba ustalić, co właściwie oznacza ``silny głos''. Sama odwrotność normy opisuje
+szerokość formalnego pasa, ale nie mówi, po której stronie granicy leży próbka. Signed distance zawiera znak
+decyzji, lecz błędny neuron o dużej wartości bezwzględnej może zaszkodzić całemu zespołowi. Poniższe
+diagnostyki sprawdzają, jak te wielkości zmieniają się wraz z głębokością.
+
+\subsection{Trzy wielkości w dwóch geometriach}
 
 Jeżeli odległość w przestrzeni wejściowej mierzymy normą $L_p$, w mianowniku pojawia się norma dualna
 $L_q$, gdzie $1/p+1/q=1$. Analizujemy dwie pary: $(p,q)=(2,2)$ oraz $(p,q)=(\infty,1)$.
@@ -144,7 +175,7 @@ $\lVert w\rVert_1$, czyli dokładnie norma używana przez nasze modele jako kara
 rosnąć, gdy odpowiednia norma wag dąży do zera. Nie musi to oznaczać lepszej separacji: późny neuron może być
 niemal płaski, mieć bardzo szeroki pas, a jednocześnie klasyfikować obiekty testowe źle.
 
-\section{Liczba cech wybieranych przez kolejne neurony}
+\subsection{Budżet cech pojedynczego neuronu}
 
 \begin{figure}[H]
 \centering
@@ -162,7 +193,7 @@ cech dla CPL i SVM; regresja logistyczna częściej pozostawia 3--5, ponieważ r
 część współczynników. Wykres pomaga wyjaśnić różnice szerokości pasa:
 zanikanie normy współczynników nie musi być proporcjonalne do samej liczby niezerowych cech.
 
-\section{Dostępność splitów na kolejnych głębokościach}
+\subsection{Dostępność późnych neuronów}
 
 \begin{figure}[H]
 \centering
@@ -183,7 +214,7 @@ punktami tak, jakby wszystkie były oparte na tej samej liczbie realizacji. CPL-
 warianty high-top5 zachowują pełne 100 splitów aż do poziomu 31. Logreg-high-top5 ma pełne pokrycie do
 poziomu 16, a potem stopniowy spadek. Dokładne liczby i regułę zatrzymania podano w suplemencie.
 
-\section{Szerokość unit-score pasa}
+\subsection{Szerokość formalnego pasa}
 
 \begin{figure}[H]
 \centering
@@ -208,7 +239,7 @@ w późnych neuronach. CPL-low wykazuje nieregularne wahania w obu ujęciach. Wi
 wpływ samej liczby cech od wpływu funkcji straty: przy tym samym limicie pięciu cech przebiegi trzech modeli
 nadal wyraźnie się różnią.
 
-\section{Signed geometric margin na train i test}
+\subsection{Signed margin na train i test}
 
 \begin{figure}[H]
 \centering
@@ -238,7 +269,10 @@ Ujemna pomarańczowa linia oznacza, że w co najmniej połowie dostępnych split
 była ujemna. Późne neurony nadal mogą zachowywać dodatni margines treningowy, podczas gdy margines testowy
 spada do zera lub poniżej. Jest to sygnał pogarszającej się generalizacji i wyczerpywania stabilnego sygnału.
 
-\section{Wyniki sześciu sposobów głosowania}
+\section{Wyniki prostych reguł głosowania}
+
+Najpierw pytamy, czy sama geometria głosu wystarcza do poprawy uniform voting. Porównanie obejmuje sześć
+reguł zdefiniowanych bez uczenia dodatkowych wag.
 
 \begin{figure}[H]
 \centering
@@ -289,9 +323,11 @@ dla CPL-high, natomiast dla CPL-low pozostaje niepewna.
 Koszt eksperymentu wynika niemal w całości z trenowania neuronów; przeliczenie sześciu strategii głosowania
 na podstawie zapisanych wyników jest pomijalne. Szczegółowe czasy podano w suplemencie.
 
-\section{Uczone głosowanie marginesowe}
+\section{Uczenie wiarygodności neuronów}
 
-Stałe reguły głosowania nie uwzględniają, czy błędy kolejnych neuronów są komplementarne. Dlatego wykonano
+Wyniki prostych reguł pokazują dwa problemy. Stała odwrotność normy może premiować niemal płaski neuron,
+a sample-distance wzmacnia zarówno trafne, jak i błędne decyzje o dużej wartości bezwzględnej. Żadna z tych
+reguł nie uwzględnia, czy błędy neuronów są komplementarne. Dlatego wykonano
 dodatkowy eksperyment, w którym neurony pozostawiono bez zmian, a dla każdego splitu i każdej głębokości
 uczono wyłącznie ich wag. Niech
 \[
@@ -301,7 +337,7 @@ g_{ik}^{(q)}=\frac{f_k(x_i)}{\lVert w_k\rVert_q},
 oznacza znormalizowany score neuronu $k$ dla obiektu treningowego $i$. Wagi wyznaczano przez wypukły problem
 \[
 \min_{\alpha\geq 0,\;\mathbf 1^\top\alpha=1}
-\sum_i v_i\log\!\left(1+exp\left[-y_i
+\sum_i v_i\log\!\left(1+\exp\left[-y_i
 \sum_{k=1}^{m}\alpha_k g_{ik}^{(q)}\right]\right)
 +\lambda\lVert\alpha\rVert_2^2,
 \qquad \lambda=0.01,
@@ -374,7 +410,7 @@ aktywne wagi dla CPL-high i SVM-high, 4 dla CPL-high-top5 oraz 3 dla SVM-high-to
 zbudowanych neuronów jest budżetem kandydatów, natomiast efektywna głębokość zespołu jest znacznie mniejsza.
 Panel z udziałem aktywnych wag zamieszczono w suplemencie.
 
-\section{Ograniczenia interpretacji}
+\section{Warunki poprawnej interpretacji wyników}
 
 \begin{itemize}
 \item Późny neuron nie zawsze powstaje we wszystkich 100 splitach. Dotyczy to szczególnie CPL-low i regresji
@@ -390,7 +426,7 @@ procedury automatycznego wyboru głębokości potrzebna byłaby walidacja zagnie
 w modelach z karą L1 i soft-margin.
 \end{itemize}
 
-\section{Dyskusja teoretyczna: czego oczekiwać po kolejnych warstwach?}
+\section{Dlaczego te metody zachowują się inaczej?}
 
 Niech $S_k$ oznacza zbiór cech dostępnych dla neuronu $k$. Konstrukcja Complex Layers usuwa cechy wybrane
 wcześniej, dlatego
@@ -488,67 +524,61 @@ bez renormalizacji dodanie neuronu $m+1$ zmienia margines dokładnie o $yg_{m+1}
 zwiększa, a błędny zmniejsza proporcjonalnie do swojej znormalizowanej pewności. Wyjaśnia to ryzyko prostego
 sample-distance voting oraz rolę uczonych wag, które mogą wyzerować neuron często wnoszący ujemny wkład.
 
-\section{Główne obserwacje i hipotezy badawcze}
+Dla learned voting dodanie neuronu rozszerza simpleks wag, ale nie unieważnia poprzedniego rozwiązania:
+$(\alpha_1,\ldots,\alpha_m)$ można osadzić jako $(\alpha_1,\ldots,\alpha_m,0)$. Jeżeli $J_m^\star$ oznacza
+minimalną wartość treningowej funkcji celu, to
+\[
+J_{m+1}^\star\leq J_m^\star.
+\]
+Gwarantowana jest więc nierosnąca optymalna strata na train. Nie wynika z tego monotoniczność test accuracy,
+ale własność wyjaśnia, dlaczego późne neurony mogą być dodawane jako kandydaci i następnie ignorowane.
 
-Poniższe punkty zbierają najważniejsze wnioski w formie, która może stanowić punkt wyjścia do dalszych
-eksperymentów. Należy rozróżnić wniosek wynikający z konstrukcji matematycznej od obserwacji empirycznych na
-jednym zbiorze danych:
+\section{Dyskusja: od siły głosu do wyboru głosujących}
+
+Eksperyment układa się w spójną sekwencję. Uniform voting zakłada równą jakość neuronów, choć kolejne modele
+pracują na coraz uboższej puli cech. Ważenie odwrotnością normy próbuje zastąpić ten brak informacji formalną
+szerokością pasa, ale w soft-margin mała norma może oznaczać neuron niemal płaski, a nie dobry separator.
+Sample-distance dodaje informację o konkretnej próbce i poprawia część płytkich zespołów, lecz wzmacnia także
+błędne decyzje o dużej odległości. Learned voting rozwiązuje ostatni problem, ucząc na train, którym
+znormalizowanym score'om warto ufać.
+
+Najważniejsze wnioski są następujące:
 
 \begin{enumerate}
-\item \textbf{Nierosnący optymalny hard margin (wynik teoretyczny).}
-Przy ustalonym zbiorze treningowym, tej samej normalizacji i zagnieżdżonych zbiorach dostępnych cech najlepszy
-osiągalny hard margin nie może wzrosnąć w następnej warstwie. Usunięcie cech zawęża klasę dopuszczalnych
-separatorów.
+\item \textbf{Geometria sama nie jest miarą wiarygodności.} Wzrost $2/\lVert w\rVert_q$ może towarzyszyć
+spadkowi signed margin i accuracy, dlatego stałe inverse-norm voting nie daje systematycznej poprawy.
 
-\item \textbf{Rosnący formalny pas nie musi oznaczać lepszego separatora (mechanizm soft-margin).}
-Przy regularyzacji L1 optymalizator może zaakceptować większą stratę w zamian za mniejszą normę
-współczynników. Wtedy $2/\lVert w\rVert_q$ może rosnąć, chociaż accuracy oraz empiryczny signed margin maleją.
-Szczególnie szeroki pas może więc wskazywać na neuron niemal płaski, a nie na mocny klasyfikator.
+\item \textbf{Sample-distance jest użyteczne przede wszystkim płytko.} Najlepsze wyniki CPL pojawiają się
+zwykle przy 2--5 neuronach. W high-top5 CPL osiąga 0.8686 przy czterech neuronach, co sugeruje, że budżet
+cech pojedynczego neuronu wpływa na komplementarność głosów.
 
-\item \textbf{Margines testowy pogarsza się szybciej niż treningowy (obserwacja empiryczna).}
-W badanych konfiguracjach późne neurony często zachowują dodatni signed margin na treningu, podczas gdy
-mediana na teście zbliża się do zera lub staje się ujemna. Jest to zgodne z hipotezą stopniowego wyczerpywania
-stabilnego sygnału i narastania luki generalizacyjnej.
+\item \textbf{Uczenie wag stabilizuje głęboki zespół.} Nie podnosi konsekwentnie najlepszego płytkiego
+accuracy, ale zapobiega silnej degradacji obserwowanej dla uniform i sample-distance. Liczba neuronów może
+wtedy pełnić rolę górnego budżetu kandydatów zamiast precyzyjnie dobieranego hiperparametru.
 
-\item \textbf{Dostępność późnych neuronów jest selektywna (obserwacja i problem metodologiczny).}
-Nie każdy split pozwala zbudować taką samą liczbę neuronów. Statystyki późnych warstw CPL-low, SVM-low i
-regresji logistycznej są zatem obliczane na coraz mniejszej, niereprezentatywnej podgrupie splitów. Coverage
-powinno być zawsze raportowane razem z krzywymi zależnymi od głębokości.
+\item \textbf{Stabilizacja wynika z selekcji.} Przy 31 dostępnych neuronach learned voting zachowuje zwykle
+tylko 2--5 aktywnych wag. Efektywna głębokość jest więc znacznie mniejsza niż liczba wytrenowanych modeli.
 
-\item \textbf{Ważenie samą odwrotnością normy może premiować słabe neurony (obserwacja empiryczna).}
-Waga proporcjonalna do $1/\lVert w\rVert_q$ staje się bardzo duża, gdy współczynniki późnego neuronu zanikają.
-Eksperyment pokazuje, że taka szerokość formalnego pasa nie jest wystarczającą miarą wiarygodności głosu i
-może pogarszać wynik agregacji.
-
-\item \textbf{Sample-distance voting jest obiecujące dla płytkich CPL (wynik pilotażowy).}
-W CPL-low warianty $L_2$ i $L_\infty$ dają to samo maksimum, natomiast w CPL-high lepszy jest wariant
-$f_i(x)/\lVert w_i\rVert_2$. Dla SVM-high nieznacznie lepszy jest wariant $L_\infty$. Wyniki wymagają
-potwierdzenia na innych zbiorach oraz wyboru głębokości wykonywanego w wewnętrznej walidacji.
-
-\item \textbf{Stały budżet cech może poprawić CPL (obserwacja empiryczna).}
-W high-top5 CPL osiąga 0.8686 przy czterech neuronach, więcej niż w naturalnym reżimie high. Ograniczenie
-redukuje zużycie cech przez pojedynczy neuron i pozwala budować kolejne, nadal użyteczne głosy. Ponieważ
-top-5 jest heurystyką ocenioną na tym samym zbiorze, wynik należy traktować jako hipotezę, nie potwierdzoną
-przewagę metody.
+\item \textbf{Gwarancja dotyczy train, nie testu.} Po dodaniu neuronu stare rozwiązanie wag pozostaje
+dopuszczalne po ustawieniu nowej wagi na zero, więc optymalna funkcja celu na treningu nie może się pogorszyć.
+Nie zapewnia to monotonicznego test accuracy; do wyboru geometrii, $\lambda$ i maksymalnej głębokości potrzebna
+jest wewnętrzna walidacja.
 \end{enumerate}
 
-Pierwsze dwa punkty opisują ogólny mechanizm geometryczny, natomiast punkty 3--7 są hipotezami empirycznymi
-wyprowadzonymi z eksperymentu colon cancer. Nie należy jeszcze traktować ich jako wyników uniwersalnych;
-naturalnym kolejnym krokiem są dane syntetyczne o kontrolowanej redundancji i szumie oraz porównanie na
-większej rodzinie zbiorów wysokowymiarowych.
+Pierwsza i piąta obserwacja mają bezpośrednie uzasadnienie matematyczne. Pozostałe są wynikami empirycznymi
+na jednym małym zbiorze wysokowymiarowym i powinny być traktowane jako hipotezy do sprawdzenia na danych
+syntetycznych oraz większej rodzinie benchmarków.
 
 \section{Wnioski}
 
-Usuwanie cech powoduje, że kolejne neurony pracują na coraz słabszej puli sygnału. Empiryczny signed geometric
-margin na teście zazwyczaj maleje szybciej niż margines treningowy. Jednocześnie formalna szerokość pasa może
-rosnąć wskutek zanikania normy współczynników w geometrii $L_2$ lub $L_\infty$. Wyjaśnia to, dlaczego ważenie
-wyłącznie przez odwrotność normy nie poprawia systematycznie wyników.
+Badanie odpowiada na pytanie o agregację kolejnych neuronów w dwóch krokach. Jeżeli zależy nam na najlepszym
+płytkim zespole, sample-distance voting jest prostą i konkurencyjną regułą, szczególnie dla CPL. Jeżeli chcemy
+budować wiele neuronów bez gwałtownego pogorszenia wyniku, learned voting jest bezpieczniejszym mechanizmem:
+uczy wiarygodność głosów i automatycznie wyłącza większość późnych modeli.
 
-Najbardziej obiecującą strategią dla CPL jest sample-distance voting, szczególnie w płytkiej warstwie liczącej
-około 2--5 neuronów. High-top5 daje najwyższe opisowe maksimum CPL i sugeruje, że kontrolowanie budżetu cech
-może być równie istotne jak sposób głosowania. Wyniki nie wskazują jednak jednej uniwersalnie najlepszej
-geometrii: $L_2$ wygrywa dla CPL-high, $L_\infty$ nieznacznie dla SVM-high, a dla CPL-low i CPL-high-top5 oba
-warianty remisują.
+Nie ma jednej zwycięskiej geometrii $L_2$ lub $L_\infty$, a learned voting nie usuwa potrzeby walidacji.
+Zmienia jednak praktyczne znaczenie głębokości: liczba zbudowanych neuronów określa pulę kandydatów, natomiast
+rzeczywisty klasyfikator wykorzystuje niewielki, wybrany na treningu podzespół. To jest główny wynik raportu.
 
 \clearpage
 \appendix
@@ -566,7 +596,8 @@ z balanced sample weights. Maksymalna liczba neuronów wynosiła 31, próg uznan
 $10^{-8}$, a limit iteracji modeli scikit-learn 5000. Regresja logistyczna używała solvera SAGA, natomiast
 SVM---\texttt{LinearSVC} z \texttt{dual=False}. Eksperyment uruchomiono jednym procesem dla zachowania
 jednoznacznego pomiaru czasu. Skrypt uruchomieniowy i zapis surowych predykcji znajdują się w commitach
-\texttt{1ed1525} (bazowy eksperyment) oraz \texttt{72345e1} (high-top5) gałęzi eksperymentalnej.
+\texttt{1ed1525} (bazowy eksperyment), \texttt{72345e1} (high-top5) oraz \texttt{ab5757a}
+(learned-margin voting) gałęzi eksperymentalnej.
 
 \subsection{Dokładna dostępność splitów}
 
@@ -646,8 +677,8 @@ Logreg high-top5 & 6977.1 & 116.3 min \\
 \end{tabular}
 \end{center}
 
-Czas samego głosowania i obliczania metryk jest niewielki w porównaniu z dopasowaniem neuronów. Sześć
-strategii może być obliczanych po treningu z zapisanych score'ów, predykcji i norm współczynników.
+Czas samego głosowania i obliczania metryk jest niewielki w porównaniu z dopasowaniem neuronów. Wszystkie
+strategie mogą być obliczane po treningu z zapisanych score'ów, predykcji i norm współczynników.
 
 \subsection{Udział aktywnych wag}
 
