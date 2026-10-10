@@ -352,11 +352,36 @@ oznacza znormalizowany score neuronu $k$ dla obiektu treningowego $i$. Wagi wyzn
 +\lambda\lVert\alpha\rVert_2^2,
 \qquad \lambda=0.01,
 \]
-gdzie $v_i$ są znormalizowanymi wagami równoważącymi klasy. Dla $q=2$ otrzymujemy learned-margin $L_2$,
-a dla $q=1$---learned-margin $L_\infty$. Ograniczenie simpleksowe usuwa dowolność skali, nieujemność zapobiega
-odwracaniu głosów, a kara kwadratowa ogranicza rozwiązania skrajnie skoncentrowane. Optymalizację wykonywano
-niezależnie dla każdej głębokości, używając wyłącznie zapisanych score'ów i etykiet części treningowej danego
-splitu. Etykiety testowe służyły dopiero do oceny.
+gdzie $y_i\in\{-1,+1\}$, a $v_i$ są wagami równoważącymi klasy, znormalizowanymi tak, aby
+$\sum_i v_i=1$. Dla $q=2$ otrzymujemy learned-margin $L_2$, a dla $q=1$---learned-margin $L_\infty$.
+
+Pomysł uczenia współczynników łączących gotowe klasyfikatory pochodzi z rodziny metod
+\emph{stacked generalization}: wyniki modeli bazowych stają się wejściami dla modelu drugiego poziomu
+\cite{wolpert1992,breiman1996}. Pokrewny Super Learner również wyznacza wagi kombinacji modeli za pomocą
+funkcji straty \cite{vanderlaan2007}. Nie przejmujemy jednak z tych prac identycznego wzoru. W naszym wariancie
+wejściami są podpisane odległości $g_{ik}^{(q)}$, a nie same etykiety lub prawdopodobieństwa. Dzielenie przez
+$\lVert w_k\rVert_q$ nadaje score'om interpretację geometryczną i ogranicza wpływ arbitralnej skali
+współczynników poszczególnych neuronów; wybór dwóch geometrii jest częścią naszego eksperymentu.
+
+Suma $\sum_k\alpha_k g_{ik}^{(q)}$ jest wynikiem zespołu przed progowaniem znakiem. Strata logistyczna
+$\log(1+\exp(-y_i\sum_k\alpha_k g_{ik}^{(q)}))$ maleje, gdy poprawnie podpisany wynik rośnie, i szczególnie
+karze pewne błędy. Wagi $v_i$ wyrównują łączny udział obu klas w tej stracie. Ograniczenie
+$\alpha_k\geq0$ nie pozwala odwracać głosu neuronu, a $\sum_k\alpha_k=1$ ustala skalę i dopuszcza
+wyzerowanie nieprzydatnego głosu. Kwadratowa kara $\lambda\lVert\alpha\rVert_2^2$ jest odpowiednikiem
+regularyzacji ridge w regresji logistycznej \cite{lecessie1992}. Na simpleksie kara ta preferuje wagi
+rozłożone, a nie rzadkie: przy danym $K$ najmniejszą wartość ma dla $\alpha_k=1/K$.
+Obserwowane zerowe wagi wynikają więc z połączenia straty z ograniczeniem nieujemności, nie z samej kary
+$L_2$. Zamiana jej na $\lVert\alpha\rVert_1$ niczego by tu nie zmieniła, bo na simpleksie
+$\lVert\alpha\rVert_1=1$. Wartość $\lambda=0.01$ przyjęliśmy jako stałe ustawienie eksploracyjne;
+nie pochodzi ona z cytowanych prac i nie była strojona.
+
+Optymalizację wykonywano niezależnie dla każdej głębokości, używając wyłącznie zapisanych score'ów i etykiet
+części treningowej danego splitu. Etykiety testowe służyły dopiero do oceny. Ważna różnica względem
+klasycznego stackingu polega na tym, że wagi uczyliśmy na \emph{in-sample} score'ach neuronów, które
+trenowano na tych samych obiektach. Stacking zwykle buduje dane dla drugiego poziomu z predykcji
+\emph{out-of-fold} \cite{wolpert1992,breiman1996,vanderlaan2007}; może to ograniczać nadmierne zaufanie
+do przeuczonych modeli bazowych. Dlatego nasze learned voting traktujemy jako eksperyment, a nie
+gotową procedurę wyboru wag o potwierdzonej jakości generalizacji.
 
 \begin{figure}[H]
 \centering
@@ -589,6 +614,28 @@ uczy wiarygodność głosów i automatycznie wyłącza większość późnych mo
 Nie ma jednej zwycięskiej geometrii $L_2$ lub $L_\infty$, a learned voting nie usuwa potrzeby walidacji.
 Zmienia jednak praktyczne znaczenie głębokości: liczba zbudowanych neuronów określa pulę kandydatów, natomiast
 rzeczywisty klasyfikator wykorzystuje niewielki, wybrany na treningu podzespół. To jest główny wynik raportu.
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{wolpert1992} D.~H. Wolpert, ``Stacked generalization'',
+\emph{Neural Networks}, 5(2), 241--259, 1992.
+\href{https://doi.org/10.1016/S0893-6080(05)80023-1}{doi:10.1016/S0893-6080(05)80023-1}.
+
+\bibitem{breiman1996} L. Breiman, ``Stacked regressions'',
+\emph{Machine Learning}, 24, 49--64, 1996.
+\href{https://doi.org/10.1023/A:1018046112532}{doi:10.1023/A:1018046112532}.
+
+\bibitem{vanderlaan2007} M.~J. van der Laan, E.~C. Polley i A.~E. Hubbard,
+``Super Learner'', \emph{Statistical Applications in Genetics and Molecular Biology},
+6(1), art.~25, 2007.
+\href{https://doi.org/10.2202/1544-6115.1309}{doi:10.2202/1544-6115.1309}.
+
+\bibitem{lecessie1992} S. le Cessie i J.~C. van Houwelingen,
+``Ridge estimators in logistic regression'',
+\emph{Journal of the Royal Statistical Society: Series C (Applied Statistics)},
+41(1), 191--201, 1992.
+\href{https://doi.org/10.2307/2347628}{doi:10.2307/2347628}.
+\end{thebibliography}
 
 \clearpage
 \appendix
