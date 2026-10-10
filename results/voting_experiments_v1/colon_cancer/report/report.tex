@@ -49,10 +49,16 @@ Niech kolejne neurony zwracają liniowe score'y
 \[
 f_k(x)=w_k^\top x+b_k,\qquad k=1,\ldots,m.
 \]
-Każdy z nich może oddać głos etykietą, wartością score'u albo odległością od własnej granicy decyzyjnej.
-Ponieważ cechy wybrane przez neuron są następnie usuwane, jakość kolejnych głosów nie musi być jednakowa.
-Badamy zatem, czy korzystniejsze jest traktowanie wszystkich neuronów jednakowo, ważenie ich geometryczną
-siłą decyzji, czy nauczenie ich wiarygodności na foldzie treningowym.
+Znak score'u mówi, którą klasę wskazuje neuron; jego wartość bezwzględna mówi, jak daleko wynik leży od
+zera na skali tego neuronu. Aby połączyć $m$ neuronów, każdemu przypisujemy wkład $V_k(x)$ i sumujemy wkłady:
+\[
+G_m(x)=\sum_{k=1}^{m}V_k(x).
+\]
+Znak $G_m(x)$ wyznacza decyzję zespołu, a remisy rozstrzyga predykcja pierwszego neuronu. Pytanie badawcze
+sprowadza się więc do wyboru wkładu $V_k(x)$: czy ma liczyć się tylko wskazana klasa, także odległość danej
+próbki od granicy decyzyjnej, czy również wiarygodność neuronu wyuczona na treningu? Te trzy możliwości
+rozwijamy w następnym rozdziale. Ich porównanie jest istotne, ponieważ cechy wybrane przez neuron są usuwane
+z puli i późniejsze neurony mogą korzystać ze słabszego sygnału.
 
 Zbiór colon cancer zawiera 62 obiekty, 2000 cech ekspresji genów i dwie klasy diagnostyczne. Dla każdej
 konfiguracji zastosowano repeated stratified cross-validation: 10 foldów i 10 powtórzeń, łącznie 100 splitów.
@@ -88,59 +94,62 @@ rozwiązanie dokładnego problemu optymalizacyjnego z warunkiem $\lVert w\rVert_
 
 \section{Metody agregacji głosów}
 
-Niech wynik liniowy neuronu $i$ będzie równy
-\[
-f_i(x)=w_i^\top x+b_i.
-\]
+\subsection{Głosowanie etykietami: cztery warianty}
 
-Pierwsze sześć strategii nie wymaga uczenia dodatkowego modelu. Tworzą dwie rodziny: głosowanie etykietami
-ze stałą wagą neuronu oraz głosowanie signed distance, w którym siła głosu zależy również od próbki.
+Najprostszy wkład zachowuje tylko stronę granicy decyzyjnej, na której leży próbka:
+\[
+V_k(x)=\alpha_k h_k(x),\qquad h_k(x)=2\widehat y_k(x)-1\in\{-1,+1\}.
+\]
+Waga $\alpha_k$ jest stała dla neuronu w obrębie splitu. Dwa obiekty, które neuron przypisuje do tej samej
+klasy, otrzymują więc od niego identyczny głos, nawet jeśli jeden leży tuż przy granicy, a drugi daleko.
+Badamy cztery sposoby ustalenia tych wag:
 
 \begin{enumerate}
-\item \textbf{Uniform voting}: każdy neuron oddaje głos o tej samej wadze.
+\item \textbf{Uniform}: wszystkie neurony mają równą wagę. Jest to zwykłe głosowanie większościowe i punkt
+odniesienia dla pozostałych metod.
 
-\item \textbf{Training-BA voting}: stała waga neuronu jest wyznaczana wyłącznie z jego balanced accuracy
-na foldzie treningowym:
+\item \textbf{Training BA}: neuron otrzymuje wagę proporcjonalną do jakości swoich decyzji na foldzie
+treningowym:
 \[
-q_i=\max(0,\mathrm{BA}^{\mathrm{train}}_i-0.5),
-\qquad
-\alpha_i=\frac{q_i}{\sum_jq_j}.
+q_k=\max(0,\mathrm{BA}^{\mathrm{train}}_k-0.5),\qquad
+\alpha_k=\frac{q_k}{\sum_jq_j}.
 \]
-Jeżeli wszystkie $q_i$ są równe zero, stosowane są wagi jednakowe.
+Jeżeli wszystkie $q_k$ są zerowe, używamy wag równych. Etykiety testowe nie uczestniczą w obliczaniu wag.
 
-\item \textbf{Inverse-L2-norm voting}: propozycja oparta na euklidesowej szerokości unit-score pasa. Stała waga neuronu
-jest proporcjonalna do
-\[
-\alpha_i\propto\frac{1}{\lVert w_i\rVert_2}.
-\]
+\item \textbf{Inverse $L_2$ norm}: $\alpha_k\propto1/\lVert w_k\rVert_2$. Taka waga odpowiada szerokości
+formalnego pasa w geometrii euklidesowej. Sprawdzamy, czy szeroki pas rzeczywiście oznacza wiarygodny głos.
 
-\item \textbf{Sample-distance $L_2$ voting}: waga zależy od klasyfikowanego obiektu. Siła głosu wynosi
-\[
-D_i(x)=\frac{|f_i(x)|}{\lVert w_i\rVert_2},
-\]
-a końcowa decyzja jest równoważna znakowi sumy
-\[
-\sum_i\frac{f_i(x)}{\lVert w_i\rVert_2}.
-\]
-
-\item \textbf{Inverse-L1-norm voting}: odpowiednik stałego ważenia w geometrii dualnej do regularyzacji L1:
-\[
-\alpha_i\propto\frac{1}{\lVert w_i\rVert_1}.
-\]
-
-\item \textbf{Sample-distance $L_\infty$ voting}: siła głosu jest odległością próbki od hiperpłaszczyzny
-mierzoną normą $L_\infty$:
-\[
-D_i^{(\infty)}(x)=\frac{|f_i(x)|}{\lVert w_i\rVert_1},
-\qquad
-\widehat y=\operatorname{sign}\!\left(\sum_i\frac{f_i(x)}{\lVert w_i\rVert_1}\right).
-\]
+\item \textbf{Inverse $L_1$ norm}: $\alpha_k\propto1/\lVert w_k\rVert_1$. To analogiczny pomysł w geometrii
+$L_\infty$, dualnej do normy L1 używanej w regularyzacji neuronów.
 \end{enumerate}
 
-Do tej listy dodajemy trzecią rodzinę: \textbf{learned-margin voting}. Jej wejściem jest wektor podpisanych
-odległości $[f_1(x)/\lVert w_1\rVert_q,\ldots,f_m(x)/\lVert w_m\rVert_q]$, a na foldzie treningowym uczona
-jest nieujemna waga każdego neuronu. Rozważamy ponownie $q=2$ oraz $q=1$. Szczegółową funkcję celu podajemy
-w części wynikowej, ponieważ learned voting powstało jako odpowiedź na zachowanie sześciu prostszych metod.
+W obu wariantach inverse norm wagi normalizujemy do sumy jeden. Sama norma współczynników jest własnością
+neuronu; nie zależy od klasyfikowanego obiektu. Dlatego nawet bardzo szeroki pas wzmacnia każdą decyzję
+danego neuronu w ten sam sposób.
+
+\subsection{Głosowanie odległością próbki: dwa warianty}
+
+Druga rodzina korzysta z położenia konkretnego obiektu. Wkład neuronu jest podpisaną odległością od jego
+hiperpłaszczyzny:
+\[
+V_k^{(q)}(x)=\frac{f_k(x)}{\lVert w_k\rVert_q},\qquad q\in\{2,1\}.
+\]
+Znak wskazuje klasę, a wartość bezwzględna jest siłą głosu. Dla $q=2$ mamy odległość euklidesową, a dla
+$q=1$ odległość w geometrii $L_\infty$. W obu przypadkach sumujemy $V_k^{(q)}(x)$ bez dodatkowej stałej
+wagi neuronu. Próbka położona dalej od granicy otrzymuje mocniejszy głos; jeżeli neuron klasyfikuje ją
+błędnie, mocniejszy staje się również błędny głos. To jest zasadnicza różnica względem ważenia samą normą.
+
+\subsection{Uczenie wag odległości: dwa warianty}
+
+Trzecia rodzina łączy informację o próbce z oceną użyteczności neuronu:
+\[
+V_k^{(q)}(x)=\alpha_k\frac{f_k(x)}{\lVert w_k\rVert_q},\qquad
+\alpha_k\geq0,\quad\sum_{k=1}^{m}\alpha_k=1.
+\]
+Wagi $\alpha_k$ uczymy wyłącznie na foldzie treningowym. Są wspólne dla wszystkich próbek tego splitu,
+ale odległość $f_k(x)/\lVert w_k\rVert_q$ nadal zależy od próbki. Neuron z wagą zero przestaje uczestniczyć
+w decyzji. Także tutaj porównujemy geometrie $L_2$ i $L_\infty$; funkcję celu i sposób uczenia wag podajemy
+w rozdziale o wynikach learned voting.
 
 Wszystkie osiem strategii korzysta z tych samych dopasowanych neuronów. Zmiana agregacji nie wymaga
 ponownego treningu warstwy, a etykiety testowe nigdy nie są używane do wyznaczania wag.
