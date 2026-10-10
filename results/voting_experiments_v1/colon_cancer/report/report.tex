@@ -424,6 +424,13 @@ bootstrap interval wynosi $[0.0336,0.0864]$. Nie przebija jednak najlepszego pł
 $K=5$). Dla logreg-high-top5 learned $L_\infty$ osiąga 0.8605 przy $K=12$, a sparowana poprawa względem
 uniform na tej głębokości wynosi 0.0450, z przedziałem $[0.0188,0.0731]$.
 
+Porównanie tabel obu rodzin pokazuje, że maksimum prostych reguł zwykle wypada przy niewielkim $K$,
+ale nie zawsze przy jednym lub dwóch neuronach: często jest to $K=3$--$5$, a dla uniform w CPL-high-top5
+nawet $K=9$. Uczone głosowanie pozwala w części konfiguracji utrzymać dobry wynik także przy znacznie
+większym $K$ (np. 23 dla SVM-high-top5 i 12 dla logreg-high-top5), ponieważ może zignorować późne głosy.
+Nie oznacza to, że tyle neuronów rzeczywiście uczestniczy w decyzji ani że większe $K$ poprawia najlepsze
+accuracy względem płytkiej reguły. Jest to obserwacja opisowa na tym zbiorze, nie reguła wyboru głębokości.
+
 Wynik wspiera interpretację, że uczenie wag jest przede wszystkim mechanizmem selekcji użytecznych neuronów,
 a nie gwarancją poprawy najlepszego płytkiego zespołu. W wyżej wymienionych punktach średnia liczba wag
 większych niż $10^{-8}$ wynosi odpowiednio 2.92 z 23 dla SVM-high-top5 i 4.62 z 12 dla
