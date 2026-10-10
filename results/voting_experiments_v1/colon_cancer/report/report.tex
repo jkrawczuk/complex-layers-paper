@@ -47,14 +47,15 @@ Eksperymenty wykonano po wysłaniu artykułu do recenzji i nie zmieniają wersji
 
 Niech kolejne neurony zwracają liniowe score'y
 \[
-f_k(x)=w_k^\top x+b_k,\qquad k=1,\ldots,m.
+f_k(x)=w_k^\top x+b_k,\qquad k=1,\ldots,K.
 \]
 Znak score'u mówi, którą klasę wskazuje neuron; jego wartość bezwzględna mówi, jak daleko wynik leży od
-zera na skali tego neuronu. Aby połączyć $m$ neuronów, każdemu przypisujemy wkład $V_k(x)$ i sumujemy wkłady:
+zera na skali tego neuronu. Przez $K$ oznaczamy liczbę kolejnych neuronów uwzględnionych w danym głosowaniu,
+a przez $k$---indeks neuronu. Aby połączyć $K$ neuronów, każdemu przypisujemy wkład $V_k(x)$ i sumujemy wkłady:
 \[
-G_m(x)=\sum_{k=1}^{m}V_k(x).
+G_K(x)=\sum_{k=1}^{K}V_k(x).
 \]
-Znak $G_m(x)$ wyznacza decyzję zespołu, a remisy rozstrzyga predykcja pierwszego neuronu. Pytanie badawcze
+Znak $G_K(x)$ wyznacza decyzję zespołu, a remisy rozstrzyga predykcja pierwszego neuronu. Pytanie badawcze
 sprowadza się więc do wyboru wkładu $V_k(x)$: czy ma liczyć się tylko wskazana klasa, także odległość danej
 próbki od granicy decyzyjnej, czy również wiarygodność neuronu wyuczona na treningu? Te trzy możliwości
 rozwijamy w następnym rozdziale. Ich porównanie jest istotne, ponieważ cechy wybrane przez neuron są usuwane
@@ -144,7 +145,7 @@ błędnie, mocniejszy staje się również błędny głos. To jest zasadnicza r�
 Trzecia rodzina łączy informację o próbce z oceną użyteczności neuronu:
 \[
 V_k^{(q)}(x)=\alpha_k\frac{f_k(x)}{\lVert w_k\rVert_q},\qquad
-\alpha_k\geq0,\quad\sum_{k=1}^{m}\alpha_k=1.
+\alpha_k\geq0,\quad\sum_{k=1}^{K}\alpha_k=1.
 \]
 Wagi $\alpha_k$ uczymy wyłącznie na foldzie treningowym. Są wspólne dla wszystkich próbek tego splitu,
 ale odległość $f_k(x)/\lVert w_k\rVert_q$ nadal zależy od próbki. Neuron z wagą zero przestaje uczestniczyć
@@ -298,7 +299,7 @@ należy interpretować razem z liczbą splitów, w których dana głębokość b
 Model & Reżim & \multicolumn{2}{c}{Uniform} & \multicolumn{2}{c}{Sample $L_2$} &
 \multicolumn{2}{c}{Sample $L_\infty$} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
- & & Accuracy & $n$ & Accuracy & $n$ & Accuracy & $n$ \\
+ & & Accuracy & $K$ & Accuracy & $K$ & Accuracy & $K$ \\
 \midrule
 CPL & low  & 0.7710 & 4 & \textbf{0.7769} & 2 & \textbf{0.7769} & 2 \\
 CPL & high & 0.8493 & 4 & \textbf{0.8533} & 5 & 0.8474 & 2 \\
@@ -315,9 +316,9 @@ Logreg & high-top5 & 0.8545 & 5 & \textbf{0.8574} & 4 & 0.8560 & 5 \\
 $L_\infty$. Maksimum wybierano po głębokości, dlatego tabela ma charakter opisowy.}
 \end{table}
 
-Dla CPL-low oba sample-distance voting osiągają 0.7769 przy $n=2$. Dla CPL-high lepsza jest geometria $L_2$
-(0.8533 przy $n=5$), natomiast dla SVM-high nieznacznie wyższe maksimum daje geometria $L_\infty$ (0.8626
-przy $n=3$). Zgodność $L_\infty$ z regularyzacją L1 nie gwarantuje zatem lepszej predykcji. Stałe ważenie
+Dla CPL-low oba sample-distance voting osiągają 0.7769 przy $K=2$. Dla CPL-high lepsza jest geometria $L_2$
+(0.8533 przy $K=5$), natomiast dla SVM-high nieznacznie wyższe maksimum daje geometria $L_\infty$ (0.8626
+przy $K=3$). Zgodność $L_\infty$ z regularyzacją L1 nie gwarantuje zatem lepszej predykcji. Stałe ważenie
 samą odwrotnością normy---zarówno L1, jak i L2---nie daje systematycznej poprawy. Dla regresji logistycznej
 najlepszy pozostaje pierwszy neuron.
 
@@ -347,7 +348,7 @@ oznacza znormalizowany score neuronu $k$ dla obiektu treningowego $i$. Wagi wyzn
 \[
 \min_{\alpha\geq 0,\;\mathbf 1^\top\alpha=1}
 \sum_i v_i\log\!\left(1+\exp\left[-y_i
-\sum_{k=1}^{m}\alpha_k g_{ik}^{(q)}\right]\right)
+\sum_{k=1}^{K}\alpha_k g_{ik}^{(q)}\right]\right)
 +\lambda\lVert\alpha\rVert_2^2,
 \qquad \lambda=0.01,
 \]
@@ -372,7 +373,7 @@ części treningowej. Punkty należy interpretować razem z panelem dostępnośc
 \toprule
 Model & Reżim & \multicolumn{2}{c}{Learned $L_2$} & \multicolumn{2}{c}{Learned $L_\infty$} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
- & & Accuracy & $n$ & Accuracy & $n$ \\
+ & & Accuracy & $K$ & Accuracy & $K$ \\
 \midrule
 CPL & low & 0.7700 & 2 & \textbf{0.7731} & 3 \\
 CPL & high & 0.8362 & 4 & \textbf{0.8476} & 2 \\
@@ -392,10 +393,10 @@ dostępnych we wszystkich 100 splitach. Wybór maksimum na tych samych wynikach 
 Uczenie wag nie daje systematycznie wyższego maksimum niż najlepsze płytkie głosowanie sample-distance.
 Zmienia jednak zachowanie głębokich zespołów: optymalizator może przypisać późnym, szkodliwym neuronom wagę
 zero. Najwyraźniej widać to dla SVM-low, SVM-high oraz wariantów high-top5, gdzie uczone krzywe pozostają
-prawie płaskie mimo silnego spadku uniform i sample-distance. Dla SVM-high-top5 przy $n=23$ learned
+prawie płaskie mimo silnego spadku uniform i sample-distance. Dla SVM-high-top5 przy $K=23$ learned
 $L_\infty$ poprawia accuracy względem uniform na tej samej głębokości średnio o 0.0598; opisowy 95\%
 bootstrap interval wynosi $[0.0336,0.0864]$. Nie przebija jednak najlepszego płytkiego uniform (0.8667 przy
-$n=5$). Dla logreg-high-top5 learned $L_\infty$ osiąga 0.8605 przy $n=12$, a sparowana poprawa względem
+$K=5$). Dla logreg-high-top5 learned $L_\infty$ osiąga 0.8605 przy $K=12$, a sparowana poprawa względem
 uniform na tej głębokości wynosi 0.0450, z przedziałem $[0.0188,0.0731]$.
 
 Wynik wspiera interpretację, że uczenie wag jest przede wszystkim mechanizmem selekcji użytecznych neuronów,
@@ -529,15 +530,15 @@ Jest kombinacją wypukłą marginesów składowych, zatem dla każdego ustaloneg
 \]
 Głosowanie nie może więc przekroczyć najlepszego składowego marginesu dla tego samego obiektu, ale może
 wybierać różne użyteczne neurony dla rozkładu obiektów i ograniczać wpływ neuronów błędnych. Przy sumowaniu
-bez renormalizacji dodanie neuronu $m+1$ zmienia margines dokładnie o $yg_{m+1}(x)$: poprawny neuron go
+bez renormalizacji dodanie neuronu $K+1$ zmienia margines dokładnie o $yg_{K+1}(x)$: poprawny neuron go
 zwiększa, a błędny zmniejsza proporcjonalnie do swojej znormalizowanej pewności. Wyjaśnia to ryzyko prostego
 sample-distance voting oraz rolę uczonych wag, które mogą wyzerować neuron często wnoszący ujemny wkład.
 
 Dla learned voting dodanie neuronu rozszerza simpleks wag, ale nie unieważnia poprzedniego rozwiązania:
-$(\alpha_1,\ldots,\alpha_m)$ można osadzić jako $(\alpha_1,\ldots,\alpha_m,0)$. Jeżeli $J_m^\star$ oznacza
+$(\alpha_1,\ldots,\alpha_K)$ można osadzić jako $(\alpha_1,\ldots,\alpha_K,0)$. Jeżeli $J_K^\star$ oznacza
 minimalną wartość treningowej funkcji celu, to
 \[
-J_{m+1}^\star\leq J_m^\star.
+J_{K+1}^\star\leq J_K^\star.
 \]
 Gwarantowana jest więc nierosnąca optymalna strata na train. Nie wynika z tego monotoniczność test accuracy,
 ale własność wyjaśnia, dlaczego późne neurony mogą być dodawane jako kandydaci i następnie ignorowane.
@@ -652,7 +653,7 @@ Linia zerowa oznacza brak różnicy.}
 \end{figure}
 
 Dla najlepszych wcześniej wskazanych głębokości sample-distance minus uniform wynosi średnio 0.0079 w
-CPL-low ($n=2$) i 0.0186 w CPL-high ($n=5$). Odpowiednie 95\% przedziały bootstrapowe wynoszą
+CPL-low ($K=2$) i 0.0186 w CPL-high ($K=5$). Odpowiednie 95\% przedziały bootstrapowe wynoszą
 $[-0.0069,\,0.0233]$ oraz $[0.0055,\,0.0324]$. W CPL-low metoda wygrała na 14 splitach, zremisowała na 77
 i przegrała na 9; w CPL-high było to odpowiednio 13, 86 i 1.
 
