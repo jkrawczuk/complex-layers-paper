@@ -5,6 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FuncFormatter
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +97,15 @@ def plot_median_band(ax, grouped, label, color, linestyle="-"):
     ax.fill_between(depth, low, high, color=color, alpha=0.13)
 
 
+def format_log_ticks_near_one(ax):
+    """Avoid labels like 5 × 10^0 when a log axis only spans nearby values."""
+    lower, upper = ax.get_ylim()
+    if upper / lower < 10:
+        formatter = FuncFormatter(lambda value, _: f"{value:g}")
+        ax.yaxis.set_major_formatter(formatter)
+        ax.yaxis.set_minor_formatter(formatter)
+
+
 def margin_width_panel():
     fig, axes = setup_axes(
         r"Colon cancer: unit-score band width across neuron depth",
@@ -107,6 +117,7 @@ def margin_width_panel():
             grouped = grouped_values(rows, "unit_score_band_width")
             plot_median_band(axes[row, col], grouped, "band width", COLORS["uniform"])
             axes[row, col].set_yscale("log")
+            format_log_ticks_near_one(axes[row, col])
             axes[row, col].text(
                 0.98, 0.04, "bands: IQR across available CV splits",
                 transform=axes[row, col].transAxes, ha="right", va="bottom", fontsize=8, alpha=0.7,
@@ -132,6 +143,7 @@ def margin_width_linf_panel():
                     grouped[int(item["n_neuron"])].append(2.0 / norm)
             plot_median_band(axes[row, col], grouped, "band width", COLORS["inverse_l1_norm"])
             axes[row, col].set_yscale("log")
+            format_log_ticks_near_one(axes[row, col])
             axes[row, col].text(
                 0.98, 0.04, "bands: IQR across available CV splits",
                 transform=axes[row, col].transAxes, ha="right", va="bottom", fontsize=8, alpha=0.7,
