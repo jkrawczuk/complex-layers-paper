@@ -141,6 +141,10 @@ committed to git; the current local full-run output is under `results/paper_runs
 
 ## Voting and Margin Experiments
 
+The post-submission colon-cancer voting study is described in the
+[exploratory report (PDF)](results/voting_experiments_v1/colon_cancer/report/complex_layers_voting.pdf),
+with its [LaTeX source](results/voting_experiments_v1/colon_cancer/report/report.tex).
+
 New prediction bundles retain each neuron's raw linear score alongside its predicted label. They also record
 the coefficient L1 and L2 norms, inverse L2 norm, unit-score band width, intercept, train/test margin
 summaries, and per-neuron timing. This supports six post-fit voting strategies without retraining the neurons:
