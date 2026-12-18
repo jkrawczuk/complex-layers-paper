@@ -1,73 +1,52 @@
+\FloatBarrier
 \section*{Discussion}
 
-The final experiments support a narrower and more defensible interpretation of complex layers than a simple
-claim that voting should monotonically improve classification.
-Across both datasets, most useful predictive information was concentrated in the first few neurons.
-Later neurons sometimes added complementary information, but the size and reliability of this effect depended on
-the base learner, the feature-count regime, and the number of cross-validation splits in which the later neuron
-could actually be fitted.
+\subsection*{Disjoint predictors can share a source}
+The clearest case is CPL with a target of five features. The early vote recovered more than twice
+as many informative variables as the first neuron, yet added a source in only two of 100 splits.
+The repeated classification functions studied by \citet{bobrowski2021} can therefore arise in a
+setting where successive classifiers have access to different measurements of the same underlying
+variables. Disjoint feature indices alone provide little evidence that the classifiers exploit
+distinct processes.
 
-The real-data benchmark showed only small predictive gains from increasing depth.
-On colon cancer, \texttt{cpl} and \texttt{svm} reached their best mean accuracies after several neurons,
-whereas \texttt{logreg} was already best at the first neuron in both feature-count regimes.
-This supports the view that sequential feature removal can expose additional predictive structure for some
-learners, but it does not support a general expectation that deeper voting will improve accuracy.
-The high-feature regime also showed that wider first neurons do not necessarily shorten the constructible
-sequence: weaker effective regularization can still allow later nonzero neurons to be fitted in many splits.
+The distinction also matters for interpreting ensembles such as that of
+\citet{jalali2016ensemble}. Even with strict exclusion of previously used variables, two models
+may rely on closely related measurements. A diversity penalty on logistic coefficients
+\citep{christidis2025logistic} likewise addresses overlap at the predictor level. In our experiment,
+knowing the generating groups allowed us to examine a second level of overlap. Studies of
+cluster stability consider similar relationships across resampled fits
+\citep{faletto2022cluster}. Here the comparison takes place between successive fits on the
+same training observations.
 
-The synthetic benchmark explains this behavior more directly because the informative features are known.
-High-feature settings recovered more of the planted signal, but often with low feature precision because many
-noise features were selected at the same time.
-Low-feature settings were more selective.
-In particular, low-feature \texttt{cpl} retained relatively high cumulative precision while increasing recall
-over the first few neurons, whereas low-feature \texttt{svm} reached similar recall with a larger loss of
-precision.
-This separates two questions that are conflated by accuracy alone: whether later neurons improve prediction, and
-whether they recover additional informative variables or mainly add noise.
+\subsection*{What can explain a change in the vote?}
+In the synthetic generator, measurements of the same source have independent measurement errors.
+A second measurement could therefore provide useful information even if its source was already
+represented. The gain for narrow CPL is consistent with this possibility. Our partition assigns
+changes in accuracy to splits, however, and cannot identify which variable corrected an error.
+Noise selection, coefficient changes and the agreement of the individual classifiers also affect
+the vote. Conversely, representing the weakest source adds little evidence about how much weight
+a classifier assigns to it. The small decline for wider LR illustrates the limits of counting
+represented sources as a measure of predictive value.
 
-The \texttt{logreg} results illustrate why coverage must be treated as part of the analysis rather than as a
-minor plotting detail.
-For low-feature \texttt{logreg} on the synthetic benchmark, the tabulated improvement at $n=2$ is conditioned on
-the subset of splits in which a second neuron exists.
-Within those splits, the unweighted two-neuron vote is identical to the first-neuron prediction under the
-tie-breaking rule, so the higher mean does not represent a direct two-neuron voting effect.
-It instead indicates that the splits supporting a second neuron were also easier for the first neuron.
+Cumulative recall can only increase or remain constant as the layer grows. Precision can fall
+rapidly because later selections may include many noise variables. Reporting both quantities
+alongside prediction follows the broader motivation for evaluating several properties of
+gene signatures \citep{cattelani2024benchmarking}. On the colon data we can observe the predictive
+consequences separately for normal and tumor tissue. The gain in normal specificity for wider LR
+and the loss for narrower CPL would be difficult to appreciate from accuracy alone.
+We cannot assign these changes to particular biological sources using the available labels.
 
-Training-based weighted voting changed the conclusions little.
-The weighted and uniform vote trajectories were usually close, indicating that the main effect came from the
-successive sparse fits and the changing feature pool, not from the particular vote-weighting scheme.
-This is useful practically: the complex-layer protocol can be interpreted primarily through neuron depth,
-selected-feature behavior, and available-split counts, without relying on a delicate choice of voting weights.
+\subsection*{Scope and limitations}
+The synthetic results describe one realization with three sources, four measurements per source
+and independent noise. Every first neuron already covered the two stronger sources, limiting the
+opportunity to gain a source. The exploratory partition depends on this design and on counting
+one selected measurement as sufficient for representation. Independent simulations varying
+measurement error and block size could test how often these patterns recur.
 
-The synthetic benchmark also shows why predictive accuracy alone is not enough to describe the fitted layers.
-High-feature settings usually recovered more of the 12 informative variables, but they did so by selecting
-broader feature sets that included more noise.
-Low-feature settings selected fewer variables per neuron and were often more selective, but they could need
-several depths to accumulate signal and could terminate earlier.
-This supports reporting feature-recovery and depth diagnostics alongside accuracy, consistent with broader
-feature-selection literature arguing that selected-feature behavior should be evaluated explicitly
-\cite{saeys2007review,nogueira2018stability,lukaszuk2024importance}.
-
-Realized depth itself is therefore informative.
-Some colon cancer configurations reached the nominal limit of 31 neurons, whereas the synthetic configurations
-terminated after 3--13 neurons.
-The number of constructible neurons is not a trivial implementation detail; it reflects how quickly each learner
-exhausts useful separable structure under the imposed regularization.
-
-Key limitations remain.
-\begin{itemize}[noitemsep]
-\item The colon cancer benchmark is a small and classical microarray dataset, so its statistical variability is
-high.
-\item The synthetic benchmark is informative because it provides ground truth, but its conclusions remain
-conditional on the chosen latent-source data-generation process.
-\item Regularization values were calibrated to obtain comparable first-neuron widths, not to equalize the
-effective penalty across models; direct numerical comparison of $C$ between learners is therefore not
-meaningful.
-\item The present study does not perform nested model selection, so the reported settings should be interpreted
-as controlled analysis regimes rather than globally optimal hyperparameters.
-\end{itemize}
-
-Future work should extend this analysis to additional high-dimensional biological datasets, investigate the
-stability of neuron-wise feature recovery across repeated resampling \cite{lukaszuk2024importance}, and study whether alternative stopping
-rules can identify the depth at which complementary signal is exhausted and later neurons become primarily
-noise-driven.
+The colon dataset contains only 62 samples, including 22 normal samples. Repeated cross-validation
+reuses these observations, so the 100 splits do not constitute independent replications.
+Matching initial widths leaves differences in later widths, losses and intercept treatment.
+The random forest provides a fixed reference for these splits. Inferring a general ranking of
+learners or choosing a stopping depth for future data would require further validation.
+An external cohort would also allow an assessment of gene-selection stability
+\citep{lukaszuk2024importance} and the reproducibility of the class-specific changes.

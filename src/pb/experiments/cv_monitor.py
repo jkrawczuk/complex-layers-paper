@@ -4,10 +4,11 @@ import sys
 import threading
 import time
 
-import psutil
 
 
 def start_resource_monitor(interval_sec: float, label: str = "cv_run"):
+    import psutil
+
     process = psutil.Process(os.getpid())
     stop_event = threading.Event()
     process.cpu_percent(interval=None)

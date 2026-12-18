@@ -8,7 +8,7 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from edu.but.experiments.cv_metrics import compute_cv_metrics
+from pb.experiments.cv_metrics import compute_cv_metrics
 
 
 def parse_args():

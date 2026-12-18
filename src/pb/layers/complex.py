@@ -2,14 +2,14 @@ from typing import Optional, List
 import numpy as np
 
 from sklearn.base import BaseEstimator, ClassifierMixin
-from sklearn.linear_model import LogisticRegression
+from pb.layers.logreg import SparseLogisticRegression
 from sklearn.metrics import hinge_loss, log_loss
 from sklearn.svm import LinearSVC
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.validation import check_X_y, check_array
 from sklearn.exceptions import NotFittedError
 
-from edu.but.cpl.cpl_lp import CPL_LP
+from pb.cpl import WarmStartColumnGenerationCPL
 
 
 class _CPLLPWrapper:
@@ -22,7 +22,9 @@ class _CPLLPWrapper:
         if hasattr(X, "toarray"):
             X = X.toarray()
         y_enc = np.asarray(y)
-        self.model_ = CPL_LP(C=self.C, class_weight_mode=self.class_weight_mode)
+        self.model_ = WarmStartColumnGenerationCPL(
+            C=self.C, class_weight_mode=self.class_weight_mode, threads=1
+        )
         self.model_.fit(X, y_enc, sample_weight=sample_weight)
         self.coef_ = np.asarray(self.model_.w_).reshape(1, -1)
         self.intercept_ = np.asarray([self.model_.b_])
@@ -99,13 +101,7 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
 
     def _make_base_estimator(self, n_samples: Optional[int] = None):
         if self.base_model == "logreg":
-            return LogisticRegression(
-                penalty="l1",
-                C=self.C,
-                solver="saga",      # L1 + multiclass
-                max_iter=self.max_iter,
-                random_state=self.random_state,
-            )
+            return SparseLogisticRegression(C=self.C, max_iter=self.max_iter)
         elif self.base_model == "svm":
             return LinearSVC(
                 penalty="l1",

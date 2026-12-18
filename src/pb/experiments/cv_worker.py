@@ -1,10 +1,11 @@
 import time
 
 import numpy as np
+from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score, precision_score, recall_score
 
-from edu.but.experiments.ground_truth import summarize_feature_recovery
-from edu.but.layers.complex import ComplexL1NeuronsClassifier
+from pb.experiments.ground_truth import summarize_feature_recovery
+from pb.layers.complex import ComplexL1NeuronsClassifier
 
 _PAR_X = None
 _PAR_Y = None
@@ -42,7 +43,11 @@ def minority_class_label(y_values):
 
 
 def classification_metrics(y_true, y_pred, minority_label):
+    labels = sorted(set(y_true) | set(y_pred) | {minority_label})
+    negative, positive = labels[0], labels[-1]
     return {
+        "sensitivity": float(recall_score(y_true, y_pred, pos_label=positive, zero_division=0)),
+        "specificity": float(recall_score(y_true, y_pred, pos_label=negative, zero_division=0)),
         "accuracy": float(accuracy_score(y_true, y_pred)),
         "balanced_accuracy": float(balanced_accuracy_score(y_true, y_pred)),
         "minority_precision": float(
@@ -66,6 +71,61 @@ def standardize_train_test(X_train, X_test):
     scale = X_train.std(axis=0, ddof=1)
     scale = np.where(scale == 0.0, 1.0, scale)
     return (X_train - mean) / scale, (X_test - mean) / scale
+
+
+def calibrate_c(X_train, y_train, clf, target):
+    """Search the sparsity path using training labels and feature counts only."""
+    if not 1 <= target <= X_train.shape[1]:
+        raise ValueError("Target feature count must be between 1 and the number of features.")
+    y_encoded = LabelEncoder().fit_transform(y_train)
+    weights = clf._build_sample_weight(y_encoded)
+    trials = {}
+
+    def evaluate(C):
+        if C not in trials:
+            clf.C = C
+            estimator = clf._make_base_estimator()
+            estimator.fit(X_train, y_encoded, sample_weight=weights)
+            coefficients = np.asarray(estimator.coef_).reshape(1, -1)
+            trials[C] = int(np.count_nonzero(np.abs(coefficients) > clf.zero_threshold))
+        return trials[C]
+
+    # Fixed geometric search, independent of the dataset and previous full-data fits.
+    low, high = 0.125, 1.0
+    evaluate(low)
+    max_c = 256.0 if clf.base_model == "logreg" else 64.0
+    while evaluate(high) < target and high < max_c:
+        low = high
+        high *= 2
+    for _ in range(12):
+        if target in trials.values():
+            break
+        if trials[high] < target:
+            # The requested width may be unavailable along the sparsity path.
+            # Refine around the closest observed width rather than extrapolating.
+            ordered = sorted(trials)
+            best = min(ordered, key=lambda C: (abs(trials[C] - target), C))
+            index = ordered.index(best)
+            low = ordered[max(0, index - 1)]
+            high = ordered[min(len(ordered) - 1, index + 1)]
+            if low == high:
+                break
+        mid = float(np.sqrt(low * high))
+        if mid in trials:
+            break
+        count = evaluate(mid)
+        if count < target:
+            low = mid
+        else:
+            high = mid
+    usable = [(C, count) for C, count in trials.items() if count > 0]
+    if not usable:
+        raise RuntimeError("Calibration did not find a nonzero first neuron.")
+    selected_c, selected_count = min(
+        usable, key=lambda pair: (abs(pair[1] - target), pair[0])
+    )
+    clf.C = selected_c
+    return selected_c, selected_count, trials
 
 
 def run_single_split(task):
@@ -96,7 +156,14 @@ def run_single_split(task):
         random_state=cfg["random_state"],
         verbose=cfg["verbose"],
     )
+    target = cfg.get("target_features")
+    trials = {}
+    calibrated_count = None
+    if target is not None:
+        _, calibrated_count, trials = calibrate_c(X_train, y[train_idx], clf, target)
     clf.fit(X_train, y[train_idx])
+    if calibrated_count is not None and len(clf.get_feature_groups()[0]) != calibrated_count:
+        raise RuntimeError("First-neuron width changed after calibration.")
     fit_time_sec = float(time.perf_counter() - fit_start)
 
     P_test = clf.vote_matrix(X_test)
@@ -319,6 +386,10 @@ def run_single_split(task):
         "n_neurons_requested": cfg["n_neurons"],
         "n_neurons_built_in_split": built_n,
         "fit_time_sec": round(fit_time_sec, 6),
+        "C": clf.C,
+        "target_features": target,
+        "first_neuron_features": counts_full[0],
+        "calibration_trials": [{"C": C, "features": count} for C, count in sorted(trials.items())],
         "minority_class": str(minority_label),
         "y_train_size": int(len(train_idx)),
         "y_test_size": int(len(test_idx)),
@@ -327,6 +398,13 @@ def run_single_split(task):
         "class_label_0": str(clf._label_encoder.classes_[0]),
         "class_label_1": str(clf._label_encoder.classes_[1]),
     }
+    if cfg["base_model"] == "cpl":
+        certificates = [neuron.model_.certificate_ for neuron in clf.neurons_]
+        split_summary["cpl_max_absolute_gap"] = max(abs(cert["absolute_gap"]) for cert in certificates)
+        split_summary["cpl_max_relative_gap"] = max(abs(cert["relative_gap"]) for cert in certificates)
+        split_summary["cpl_certified_neurons"] = sum(neuron.model_.certified_ for neuron in clf.neurons_)
+    if cfg["base_model"] == "logreg":
+        split_summary["logreg_max_kkt_violation"] = max(neuron.kkt_violation_ for neuron in clf.neurons_)
     for _, row in sorted(raw_by_set_sample.items(), key=lambda item: (item[0][0], item[0][1])):
         raw_prediction_rows.append(row)
     return {

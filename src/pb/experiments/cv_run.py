@@ -6,7 +6,7 @@ from pathlib import Path
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 from tqdm import tqdm
 
-from edu.but.experiments.cv_io import (
+from pb.experiments.cv_io import (
     default_output_bundle_path,
     save_run_stats_json,
     update_run_stats_summary,
@@ -14,10 +14,10 @@ from edu.but.experiments.cv_io import (
     write_raw_predictions_csv,
     write_selected_features_csv,
 )
-from edu.but.experiments.cv_monitor import max_rss_bytes_from_rusage
-from edu.but.experiments.cv_worker import init_worker, run_single_split
-from edu.but.experiments.ground_truth import load_ground_truth_metadata
-from edu.but.layers.utils import load_data
+from pb.experiments.cv_monitor import max_rss_bytes_from_rusage
+from pb.experiments.cv_worker import init_worker, run_single_split
+from pb.experiments.ground_truth import load_ground_truth_metadata
+from pb.layers.utils import load_data
 
 
 def build_splitter(cv_folds: int, cv_repeats: int, random_state: int):
@@ -63,11 +63,18 @@ def run_cv_predictions(args):
         n_neurons=args.n_neurons,
         class_weight=args.class_weight,
     )
+    target = getattr(args, "target_features", None)
+    if target is not None:
+        if not 1 <= target <= X.shape[1]:
+            raise ValueError("--target-features out of range.")
+        if args.out_dir is None:
+            out_dir = out_dir.parent / f"target{target}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    regularization = f"target_features={target}" if target is not None else f"C={args.C}"
     print(
         f"Running raw CV predictions with {args.cv_folds} folds x {args.cv_repeats} repeats "
-        f"(total {total_folds}) and C={args.C} (jobs={args.jobs})"
+        f"(total {total_folds}) and {regularization} (jobs={args.jobs})"
     )
 
     split_tasks = []
@@ -83,6 +90,7 @@ def run_cv_predictions(args):
                     "n_neurons": args.n_neurons,
                     "base_model": args.base_model,
                     "C": args.C,
+                    "target_features": target,
                     "class_weight_mode": args.class_weight,
                     "random_state": args.random_state,
                     "verbose": args.verbose,
@@ -107,8 +115,9 @@ def run_cv_predictions(args):
         for task in split_tasks:
             _consume(run_single_split(task))
     else:
-        init_worker(X, y)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as ex:
+        with concurrent.futures.ProcessPoolExecutor(
+            max_workers=args.jobs, initializer=init_worker, initargs=(X, y)
+        ) as ex:
             futures = [ex.submit(run_single_split, task) for task in split_tasks]
             for fut in concurrent.futures.as_completed(futures):
                 _consume(fut.result())
@@ -135,6 +144,8 @@ def run_cv_predictions(args):
     write_raw_predictions_csv(out_dir / "raw_predictions.csv", raw_prediction_rows)
     write_neuron_summary_csv(out_dir / "neuron_summary.csv", neuron_summary_rows)
     write_selected_features_csv(out_dir / "selected_features.csv", selected_feature_rows)
+    with (out_dir / "split_summaries.json").open("w", encoding="utf-8") as f:
+        json.dump(sorted(split_summaries, key=lambda row: row["split_id"]), f, indent=2)
     class_labels = {}
     if split_summaries:
         class_labels = {
@@ -149,7 +160,11 @@ def run_cv_predictions(args):
         "dataset": data_path.stem,
         "data_path": str(data_path),
         "base_model": args.base_model,
-        "C": args.C,
+        "logreg_solver": "feature_generation_lbfgsb" if args.base_model == "logreg" else None,
+        "cpl_solver": "warm_start_column_generation" if args.base_model == "cpl" else None,
+        "C": args.C if target is None else None,
+        "target_features": target,
+        "random_state": args.random_state,
         "class_weight": args.class_weight,
         "standardize_features": bool(args.standardize_features),
         "n_neurons_requested": args.n_neurons,

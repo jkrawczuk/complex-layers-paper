@@ -1,0 +1,38 @@
+\section*{Related Work}
+
+\subsection*{Sparse classifiers and alternative feature sets}
+The $L_1$ penalty enables linear models to select variables during fitting
+\citep{tibshirani1996lasso,ng2004l1l2}. In gene-expression studies, several subsets can yield similar
+predictive performance when genes are correlated \citep{saeys2007review}. One response is to search
+for alternative subsets explicitly. \citet{bach2025alternative} studied sequential and simultaneous
+selection with a user-specified bound on the overlap between subsets. Removing all previously selected
+features corresponds to the strictest overlap constraint. The order of fitting then matters because
+each early choice limits the candidates available to later models.
+
+\subsection*{Disjoint classifiers and ensemble diversity}
+\citet{bobrowski2021} investigated repeatable classification functions in complex layers, and
+\citet{bobrowski2022} described the complex-layer construction used here. A closely related approach
+appears in the genomic classification work of \citet{jalali2016ensemble}. They repeatedly fitted a
+sparse linear support vector machine (SVM), removed features with nonzero coefficients and combined
+the resulting classifiers using weights specific to each case. Thus both the sequential removal rule
+and the idea of voting across disjoint classifiers have precedents.
+
+An alternative is to fit the ensemble jointly. \citet{christidis2025logistic} used a diversity penalty
+to discourage shared predictors across sparse logistic regressions in genomic applications. A penalty
+allows the fitting procedure to trade predictor overlap against fit. In a complex layer, the first
+model remains fixed as subsequent models are added. This lets us measure how the vote changes when we
+extend the same sequence by one or more classifiers.
+
+\subsection*{What does an additional selected variable represent?}
+Selection stability concerns the reproducibility of selected features across samples
+\citep{nogueira2018stability,lukaszuk2024importance}. \citet{cattelani2024benchmarking} evaluated
+gene signatures on cancer transcriptomic datasets using size, stability and diversity alongside
+predictive performance. In a related analysis of correlated proxies, \citet{faletto2022cluster}
+showed how selection can alternate among measurements of a common latent variable and proposed
+assessing stability at the cluster level.
+
+Our analysis follows a single fitted sequence within each training fold. We use the known synthetic
+groups only after fitting to identify which additions revisit a source and which extend source
+coverage. We then partition the observed change in held-out accuracy according to whether the set of
+represented sources grew. This connects the composition of the selected sets to the behavior of
+the vote while keeping the fitting rule independent of the known groups.

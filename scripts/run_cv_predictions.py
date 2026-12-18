@@ -8,7 +8,7 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from edu.but.experiments.cv_run import run_cv_predictions
+from pb.experiments.cv_run import run_cv_predictions
 
 
 def parse_args():
@@ -23,6 +23,8 @@ def parse_args():
         default="cpl",
     )
     parser.add_argument("--C", type=float, default=1.0)
+    parser.add_argument("--target-features", type=int, default=None,
+                        help="Calibrate C on each training fold to this first-neuron width.")
     parser.add_argument(
         "--class-weight",
         choices=["balanced", "uniform"],

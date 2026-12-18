@@ -9,7 +9,7 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from edu.but.experiments.cv_plots import (
+from pb.experiments.cv_plots import (
     save_accuracy_plot,
     save_available_features_plot,
     save_feature_recovery_plot,

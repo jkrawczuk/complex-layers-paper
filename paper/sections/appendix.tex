@@ -1,40 +1,37 @@
 \FloatBarrier
-
 \section*{Appendix}
+\subsection*{Trajectories for a target width of 25 features}
+The following panels use the same summaries as their counterparts for target width five.
+Only the class-specific voting panel retains all 100 splits at every displayed depth.
 
-\subsection*{High-feature diagnostic trajectories}
-The main Results section uses low-feature diagnostic panels to keep the visual narrative focused on the regimes
-where successive neurons are easiest to inspect. For completeness, the corresponding high-feature panels are
-shown below for both benchmarks.
-
-\begin{figure}[!htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/colon_diagnostics_high.png}
-\caption{High-feature diagnostic trajectories on the colon cancer benchmark. Columns show \texttt{cpl},
-\texttt{svm}, and \texttt{logreg} with $C_{\mathrm{high}}$. Rows follow the same structure as
-Figure~\ref{fig:colon_sparse_accuracy}: predictive accuracy, the average number of features selected by the
-$n$-th neuron, the number of CV splits in which that neuron depth was available, and max-scaled optimization
-diagnostics for the $n$-th neuron.}
+\caption{Colon cancer diagnostics, target width 25. Rows and bands follow
+Figure~\ref{fig:colon_sparse_accuracy}.}
 \label{fig:colon_sparse_accuracy_high}
 \end{figure}
 
-\begin{figure}[!htbp]
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/colon_class_metrics_high.png}
+\caption{Colon cancer class metrics, target width 25. Lines and bands follow
+Figure~\ref{fig:colon_classes}.}
+\label{fig:colon_classes_high}
+\end{figure}
+
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/synthetic_diagnostics_high.png}
-\caption{High-feature diagnostic trajectories on the synthetic benchmark. Columns show \texttt{cpl},
-\texttt{svm}, and \texttt{logreg} with $C_{\mathrm{high}}$. Rows follow the same structure as
-Figure~\ref{fig:synthetic_sparse_accuracy}: predictive accuracy, the average number of features selected by the
-$n$-th neuron, the number of CV splits in which that neuron depth was available, and max-scaled optimization
-diagnostics for the $n$-th neuron.}
+\caption{Synthetic diagnostics, target width 25. Rows and bands follow
+Figure~\ref{fig:synthetic_sparse_accuracy}.}
 \label{fig:synthetic_sparse_accuracy_high}
 \end{figure}
 
-\begin{figure}[!htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/synthetic_recovery_high.png}
-\caption{Feature-recovery trajectories for the high-feature synthetic benchmark. Columns show \texttt{cpl},
-\texttt{svm}, and \texttt{logreg} with $C_{\mathrm{high}}$; rows report cumulative informative-feature recall,
-per-neuron informative and noise fractions, and the numbers of informative and noise features selected by the
-$n$-th neuron. Blue trajectories describe informative features and red trajectories describe noise features.}
+\caption{Synthetic feature recovery, target width 25. Rows and bands follow
+Figure~\ref{fig:synthetic_sparse_recovery}.}
 \label{fig:synthetic_sparse_recovery_high}
 \end{figure}

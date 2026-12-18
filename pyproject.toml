@@ -1,11 +1,11 @@
 [tool.poetry]
-name = "edu-but"
+name = "complex-layers-paper"
 version = "0.1.0"
 description = "Complex Layers experiments for high-dimensional sparse classification"
 authors = ["Jerzy Krawczuk <j.krawczuk@pb.edu.pl>", "Leon Bobrowski"]
 readme = "README.md"
 license = "MIT"
-packages = [{ include = "edu", from = "src" }]
+packages = [{ include = "pb", from = "src" }]
 
 [tool.poetry.dependencies]
 python = "^3.13"
