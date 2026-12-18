@@ -8,6 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
+from matplotlib.ticker import MaxNLocator
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,10 +131,10 @@ def save_diagnostics_panel(bundles, out_path: Path):
     fig, axes = plt.subplots(
         4,
         3,
-        figsize=(17.8, 12.6),
+        figsize=(17.8, 10.1),
         dpi=180,
         sharey="row",
-        gridspec_kw={"height_ratios": [1.25, 1.0, 0.55, 1.0], "hspace": 0.24, "wspace": 0.08},
+        gridspec_kw={"height_ratios": [1.15, 1.0, 0.60, 1.0], "hspace": 0.19, "wspace": 0.08},
     )
     accuracy_handles = []
     accuracy_labels = []
@@ -183,6 +184,7 @@ def save_diagnostics_panel(bundles, out_path: Path):
 
         ax_acc.set_title(label)
         ax_acc.set_ylim(0.0, 1.0)
+        ax_acc.set_yticks([0, 0.5, 1])
         ax_acc.tick_params(axis="x", labelbottom=False)
         _style_axis(ax_acc)
 
@@ -198,11 +200,13 @@ def save_diagnostics_panel(bundles, out_path: Path):
             alpha=0.13,
         )
         ax_features.tick_params(axis="x", labelbottom=False)
+        ax_features.yaxis.set_major_locator(MaxNLocator(nbins=3, integer=True))
         _style_axis(ax_features)
 
         ax_splits = axes[2, col]
         ax_splits.plot(x, coverage, marker="o", linewidth=2.0, color=COLORS["coverage"])
         ax_splits.set_ylim(0, 105)
+        ax_splits.set_yticks([0, 50, 100])
         ax_splits.tick_params(axis="x", labelbottom=False)
         _style_axis(ax_splits)
 
@@ -241,6 +245,7 @@ def save_diagnostics_panel(bundles, out_path: Path):
         )
         ax_diag.axhline(1.0, color="#777777", linewidth=1.0, alpha=0.35)
         ax_diag.set_ylim(0.0, 1.12)
+        ax_diag.set_yticks([0, 0.5, 1])
         _sparse_xticks(ax_diag, x)
         _style_axis(ax_diag)
 
@@ -253,16 +258,16 @@ def save_diagnostics_panel(bundles, out_path: Path):
             diagnostic_handles = [line_loss, line_l1]
             diagnostic_labels = ["training loss", "L1 norm"]
             ax_acc.set_ylabel("accuracy")
-            ax_features.set_ylabel("selected features")
-            ax_splits.set_ylabel("available\nCV splits")
-            ax_diag.set_ylabel("max-scaled\nvalue")
+            ax_features.set_ylabel("features")
+            ax_splits.set_ylabel("CV splits")
+            ax_diag.set_ylabel("scaled value")
 
-    fig.supxlabel("neuron depth n", x=0.5, y=0.020, fontsize=PANEL_FONT_SIZE)
+    fig.supxlabel("neuron depth n", x=0.5, y=0.006, fontsize=PANEL_FONT_SIZE)
     fig.legend(
         accuracy_handles,
         accuracy_labels,
         loc="upper center",
-        bbox_to_anchor=(0.33, 0.985),
+        bbox_to_anchor=(0.50, 0.995),
         ncol=3,
         frameon=False,
         fontsize=PANEL_FONT_SIZE,
@@ -271,12 +276,12 @@ def save_diagnostics_panel(bundles, out_path: Path):
         diagnostic_handles,
         diagnostic_labels,
         loc="lower center",
-        bbox_to_anchor=(0.24, 0.003),
+        bbox_to_anchor=(0.50, 0.027),
         ncol=2,
         frameon=False,
         fontsize=PANEL_FONT_SIZE,
     )
-    fig.subplots_adjust(top=0.90, bottom=0.09)
+    fig.subplots_adjust(top=0.90, bottom=0.13)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -404,7 +409,7 @@ def save_recovery_panel(bundles, out_path: Path):
     fig, axes = plt.subplots(
         3,
         3,
-        figsize=(17.8, 10.2),
+        figsize=(17.8, 9.0),
         dpi=180,
         sharey="row",
         gridspec_kw={"hspace": 0.18, "wspace": 0.10},
@@ -421,7 +426,7 @@ def save_recovery_panel(bundles, out_path: Path):
                     ("cumulative_feature_recall", "cumulative recall", COLORS["informative"], "o"),
                     ("cumulative_feature_precision", "cumulative precision", COLORS["features"], "D"),
                 ],
-                "cumulative fraction",
+                "cum. fraction",
                 (0.0, 1.05),
             ),
             (
@@ -430,7 +435,7 @@ def save_recovery_panel(bundles, out_path: Path):
                     ("feature_precision_nth", "informative features", COLORS["informative"], "o"),
                     ("noise_fraction_nth", "noise features", COLORS["noise"], "s"),
                 ],
-                "per-neuron fraction",
+                "neuron fraction",
                 (0.0, 1.05),
             ),
             (
@@ -439,7 +444,7 @@ def save_recovery_panel(bundles, out_path: Path):
                     ("informative_selected_nth", "informative features", COLORS["informative"], "o"),
                     ("noise_selected_nth", "noise features", COLORS["noise"], "s"),
                 ],
-                "selected features",
+                "features",
                 None,
             ),
         ]
@@ -453,6 +458,9 @@ def save_recovery_panel(bundles, out_path: Path):
                 ax.fill_between(x, np.maximum(0.0, y - std), upper, color=color, alpha=0.10)
             if ylim:
                 ax.set_ylim(*ylim)
+                ax.set_yticks([0, 0.5, 1])
+            else:
+                ax.yaxis.set_major_locator(MaxNLocator(nbins=3, integer=True))
             if row_idx == 0:
                 ax.set_title(label)
             if col == 0:
@@ -488,7 +496,7 @@ def save_colon_class_metrics(bundles, out_path):
     rf = next(row for row in rf_rows if row["model"] == "random_forest")
     metrics = [("balanced_accuracy", "balanced accuracy"),
                ("sensitivity", "tumor sensitivity"), ("specificity", "normal specificity")]
-    fig, axes = plt.subplots(3, 3, figsize=(17.8, 10.2), dpi=180, sharey="row")
+    fig, axes = plt.subplots(3, 3, figsize=(17.8, 9.0), dpi=180, sharey="row")
     for col, (model, label) in enumerate(MODELS):
         rows = _read_csv(bundles[model] / "metrics/per_split_metrics.csv")
         folds = {}
@@ -508,6 +516,7 @@ def save_colon_class_metrics(bundles, out_path):
             ax.fill_between(x, lo, hi, color=COLORS["vote"], alpha=0.1)
             ax.axhline(rf[key], linestyle="--", color="#777777", label="random forest")
             ax.set_ylim(0, 1.05)
+            ax.set_yticks([0, 0.5, 1])
             _sparse_xticks(ax, x)
             _style_axis(ax)
             if row_idx == 0:

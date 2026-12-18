@@ -1,11 +1,11 @@
 \section*{Introduction}
 
-Suppose a sparse classifier selects a gene and a second classifier, trained after that gene is removed,
-selects a different gene. If both genes track the same underlying process, the second classifier has
-access to another measurement of a familiar signal. It might still correct errors made by the first
-classifier. Conversely, selecting a variable that reflects a previously unrepresented process might
-leave the prediction unchanged. How often do successive classifiers reach new sources of signal,
-and how does this relate to the accuracy of their vote?
+High-dimensional gene-expression data contain correlated variables that may represent the same
+underlying processes. When sparse classifiers are fitted sequentially on disjoint feature subsets,
+successive models may use distinct measurements of a common source of signal. Combining their
+predictions may improve classification even if source coverage remains unchanged. This raises two
+questions about successive classifiers. How frequently do they reach additional sources of signal,
+and how does their source coverage relate to the accuracy of their vote?
 
 Complex layers of formal neurons provide a direct way to study this question
 \citep{bobrowski2021,bobrowski2022}. Each neuron is a sparse linear classifier. Once fitted, it retains

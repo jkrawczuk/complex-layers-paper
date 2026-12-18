@@ -111,9 +111,16 @@ def main():
                         for metric in ("cumulative_feature_recall", "cumulative_feature_precision")
                         for rows in (first, three, five)
                     ]])
-        write_table(f"{dataset}_prediction.tex", "lrrrrrrrr",
-                    ["Model", "Target", "Acc. 1", "Acc. 3", "Acc. full",
-                     "BA 1", "BA 3", "BA full", "Cov. 3"], predictive)
+        if dataset == "synthetic_signal":
+            # Each synthetic test fold is balanced, so the two metrics coincide.
+            assert all(row[2:5] == row[5:8] for row in predictive)
+            write_table(f"{dataset}_prediction.tex", "lrrrrr",
+                        ["Model", "Target", "Acc. 1", "Acc. 3", "Acc. full", "Cov. 3"],
+                        [row[:5] + row[-1:] for row in predictive])
+        else:
+            write_table(f"{dataset}_prediction.tex", "lrrrrrrrr",
+                        ["Model", "Target", "Acc. 1", "Acc. 3", "Acc. full",
+                         "BA 1", "BA 3", "BA full", "Cov. 3"], predictive)
         if dataset == "colon_cancer":
             write_table("colon_class_metrics.tex", "lrrrrr",
                         ["Model", "Target", "Sens. 1", "Sens. 3", "Spec. 1", "Spec. 3"],

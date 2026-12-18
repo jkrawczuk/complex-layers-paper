@@ -31,13 +31,11 @@ $t_i=y_i f(x_i)$ and $N_{y_i}$ for the training count of the class of observatio
 \[
 \lVert w\rVert_1 + P(b) + C\sum_i \frac{\ell(t_i)}{2N_{y_i}}.
 \]
-Thus each class receives half the total sample weight. We compare three choices of loss.
-The convex piecewise-linear classifier (CPL, \texttt{cpl}) uses hinge loss $\max(0,1-t)$.
-We solve its linear program by column generation with warm starts. The linear SVM
-(\texttt{svm}) uses squared hinge loss $\max(0,1-t)^2$ via \texttt{LinearSVC}
-\citep{fan2008liblinear}. Logistic regression (LR, \texttt{logreg}) uses
-$\log(1+\exp(-t))$. We solve restricted logistic problems by L-BFGS-B and check the
-Karush--Kuhn--Tucker conditions over all available features at tolerance $10^{-6}$.
+Thus each class receives half the total sample weight. The three classifiers share the
+$L_1$-regularized linear formulation and differ in their loss functions and intercept treatment.
+The convex piecewise-linear classifier (CPL) uses hinge loss $\max(0,1-t)$, the linear
+support vector machine (SVM) uses squared hinge loss $\max(0,1-t)^2$
+\citep{fan2008liblinear}, and logistic regression (LR) uses $\log(1+\exp(-t))$.
 CPL and LR have a free intercept, $P(b)=0$. The SVM includes the intercept as a penalized
 constant feature with unit scaling, so $P(b)=|b|$. The intercept never counts toward feature width.
 
@@ -61,16 +59,14 @@ Figure~\ref{fig:workflow} separates the fitting steps from the two evaluations.
 \centering\small
 \setlength{\fboxsep}{5pt}
 \textbf{Training fold}\\[4pt]
-\fbox{Standardize features}
-$\longrightarrow$
-\fbox{Calibrate $C$ for width 5 or 25}
-$\longrightarrow$
-\fbox{Fit neuron 1}\\[4pt]
+\fbox{Standardize training features and calibrate $C$ for target width}\\[3pt]
+$\downarrow$\\[3pt]
+\fbox{Fit the first neuron}\\[3pt]
 $\downarrow$\\[4pt]
-\fbox{Remove selected features}
+\fbox{\shortstack{Retain neuron\\Remove selected features}}
 $\longrightarrow$
-\fbox{Fit next neuron at fixed $C$}
-$\quad\circlearrowleft$ repeat\\[5pt]
+\fbox{Fit next neuron at fixed $C$}\\[3pt]
+$\circlearrowleft$ Repeat retention, removal and fitting until stopping.\\[2pt]
 $\downarrow$\\[4pt]
 \textbf{Evaluate the fitted sequence}\\[4pt]
 \begin{tabular}{@{}c@{\qquad}c@{}}

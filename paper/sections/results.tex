@@ -67,7 +67,6 @@ in all 100 splits. Bands show one standard deviation. Dashed lines show the rand
 \label{fig:colon_classes}
 \end{figure}
 
-\FloatBarrier
 \subsection*{Synthetic prediction and feature recovery}
 At target width five, voting with up to three neurons improved mean accuracy by 1.9 percentage
 points for CPL and 2.6 points each for the SVM and LR (Table~\ref{tab:synthetic_performance}).
@@ -80,8 +79,10 @@ datasets. At full depth, weighting raised synthetic LR accuracy at target five f
 \begin{table}[htbp]
 \centering\small\setlength{\tabcolsep}{4pt}
 \input{tables/synthetic_signal_prediction}
-\caption{Synthetic benchmark. Columns follow Table~\ref{tab:colon_summary}. Accuracy and BA
-coincide because each held-out fold contains five observations from each class.}
+\caption{Synthetic benchmark. Mean held-out accuracy for the first neuron, up to three
+neurons and the complete layer. Cov.~3 counts splits reaching depth three out of 100.
+Accuracy equals balanced accuracy because each held-out fold contains five observations
+from each class.}
 \label{tab:synthetic_performance}
 \end{table}
 

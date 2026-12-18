@@ -1,5 +1,10 @@
 \section*{Conclusions}
 
+Voting with up to three sparse neurons improved mean accuracy over the first neuron in ten of
+twelve configurations, while voting with the complete fitted layer improved it in two.
+The benefits of sequential feature removal and voting depend on the depth of the layer.
+Selecting an appropriate stopping depth for prediction on future observations requires further validation.
+
 Successive sparse neurons can select disjoint variables while repeatedly measuring the same latent
 sources. On the synthetic benchmark, most of the early accuracy gain at target width five occurred
 in splits where the set of represented sources stayed fixed for each of the three learners.
