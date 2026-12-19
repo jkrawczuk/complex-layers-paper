@@ -1,18 +1,28 @@
 \section*{Results}
 
+The tables below summarize within-learner trajectories because the calibrated first-neuron widths
+can differ across models. The tables use CPL, SVM and LR for \texttt{cpl}, \texttt{svm} and
+\texttt{logreg}, respectively.
+
 The first neuron attained the target width in 1,184 of 1,200 fits
 (Table~\ref{tab:regularization_calibration}). The largest deviations occurred for LR targeting 25
 features on the colon data, with widths between 21 and 25. The vote of up to three neurons increased
 mean accuracy relative to the first neuron in ten of twelve configurations. Voting over the entire
-layer did so in two. We report the changes within each learner and width because the initial widths
-and the subsequent numbers of selected features can differ between learners.
+layer did so in two.
 
 \subsection*{Colon cancer benchmark}
-At target width 25, LR accuracy increased from 0.7948 to 0.8407 and BA from 0.7675 to 0.8213
-(Table~\ref{tab:colon_summary}). The gain included an increase in specificity from 0.6750 to
-0.7550 as well as an increase in sensitivity from 0.8600 to 0.8875
-(Table~\ref{tab:colon_classes}). By comparison, the random forest attained a BA of 0.7942
-and unlayered LR targeting five features attained 0.8029 (Table~\ref{tab:baselines}).
+The colon cancer benchmark did not show large accuracy gains from building many successive neurons.
+Voting with three neurons improved mean accuracy in five of the six settings, but voting with
+the complete layer improved it only for high-feature \texttt{logreg} (Table~\ref{tab:colon_summary}).
+
+The feature-count regime affected the learners differently.
+For \texttt{cpl}, moving from the low-feature to the high-feature setting increased the mean
+three-neuron vote accuracy from 0.7636 to 0.8393. For \texttt{svm} and \texttt{logreg}, the two
+regimes were closer in predictive performance.
+For high-feature \texttt{logreg}, voting with three neurons increased accuracy from 0.7948 to
+0.8407 and BA from 0.7675 to 0.8213. Specificity rose from 0.6750 to 0.7550 and sensitivity
+from 0.8600 to 0.8875 (Table~\ref{tab:colon_classes}). By comparison, the random forest attained
+a BA of 0.7942 and unlayered LR targeting five features attained 0.8029 (Table~\ref{tab:baselines}).
 
 \begin{table}[htbp]
 \centering\small\setlength{\tabcolsep}{4pt}
@@ -39,13 +49,11 @@ indicated target width. The random forest uses all input features.}
 \label{tab:baselines}
 \end{table}
 
-CPL targeting five features illustrates why the two classes warrant separate examination.
+Low-feature \texttt{cpl} illustrates why the two classes warrant separate examination.
 Its three-neuron vote correctly classified 95.0\% of tumor samples on average but only 42.2\%
 of normal samples. The decline in specificity outweighed the small increase in sensitivity.
-For the SVM targeting 25 features, specificity rose from 0.7683 to 0.8250. The resulting
+For high-feature \texttt{svm}, specificity rose from 0.7683 to 0.8250. The resulting
 BA of 0.8450 was the highest among the six three-neuron votes on this dataset.
-Figures~\ref{fig:colon_sparse_accuracy} and~\ref{fig:colon_classes} show how the trajectories
-evolved beyond the first vote for the smaller target. The appendix shows the larger target.
 
 \begin{figure}[htbp]
 \centering
@@ -57,17 +65,32 @@ the unweighted mean training loss (hinge for CPL and SVM, logistic for LR). The 
 diagnostic uses ordinary hinge loss although fitting uses squared hinge loss.
 Bands show one standard deviation across available splits.}
 \label{fig:colon_sparse_accuracy}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
+\par\medskip
 \includegraphics[width=\linewidth]{figures/colon_class_metrics_low.png}
 \caption{Colon cancer, target width five. Each vote uses up to the indicated number of neurons
 in all 100 splits. Bands show one standard deviation. Dashed lines show the random forest.}
 \label{fig:colon_classes}
 \end{figure}
 
-\subsection*{Synthetic prediction and feature recovery}
+\begin{samepage}
+Figure~\ref{fig:colon_sparse_accuracy} shows why the later-neuron results should be interpreted cautiously.
+For all three learners, the accuracy of the single $n$-th neuron decreases with depth, and the trajectories become
+less stable near the end of the fitted sequence.
+This instability coincides with a decreasing number of cross-validation splits in which that neuron depth is
+available, so the right-hand ends of the trajectories summarize fewer fitted neurons than the early depths.
+The weighted-vote curve is almost indistinguishable from the uniform-vote curve over most depths.
+The L1 norm generally decreases as training loss increases. The norm trajectory should be read
+together with the selected-feature counts because later neurons also tend to use fewer features.
+Figure~\ref{fig:colon_classes} shows the corresponding class-specific trajectories. The high-feature
+panels are provided in the Appendix.
+\par\end{samepage}
+
+\subsection*{Synthetic predictive performance}
+The synthetic benchmark first mirrors the colon cancer evaluation by comparing predictive trajectories across
+learners and feature-count regimes (Table~\ref{tab:synthetic_performance} and
+Figure~\ref{fig:synthetic_sparse_accuracy}). Its known ground truth is used in the next subsection to analyze
+feature recovery (Table~\ref{tab:synthetic_recovery_summary} and Figure~\ref{fig:synthetic_sparse_recovery}).
+
 At target width five, voting with up to three neurons improved mean accuracy by 1.9 percentage
 points for CPL and 2.6 points each for the SVM and LR (Table~\ref{tab:synthetic_performance}).
 One CPL split stopped before depth three. Its inclusion explains the small difference between
@@ -86,21 +109,26 @@ from each class.}
 \label{tab:synthetic_performance}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/synthetic_diagnostics_low.png}
-\caption{Synthetic benchmark, target width five. Rows and bands follow
-Figure~\ref{fig:colon_sparse_accuracy}. The number of available splits decreases with depth.}
-\label{fig:synthetic_sparse_accuracy}
-\end{figure}
+\begin{samepage}
+The predictive results again show that useful information is concentrated near the beginning of the neuron
+sequence. In the high-feature regime, the mean vote accuracy of \texttt{cpl} increased from 0.8090 to
+0.8380 by the third neuron, whereas that of \texttt{logreg} fell from 0.8400 to 0.8330.
+\par\end{samepage}
 
-At target five, CPL cumulative recall rose from 0.2633 to 0.6450 while precision increased
-from 0.6335 to 0.6638. The SVM and LR reached slightly higher recall, with precision falling
+Figure~\ref{fig:synthetic_sparse_accuracy} explains why later depths must be interpreted cautiously.
+For \texttt{cpl} and \texttt{svm}, the single-neuron accuracy drops after the first few depths, even though the
+aggregate vote remains comparatively stable.
+The available-split row shows that the deepest points are based on fewer cross-validation splits.
+The corresponding high-feature diagnostic trajectories are provided in the Appendix.
+
+\subsection*{Synthetic feature recovery}
+The known informative-feature set lets us examine how much signal and noise each neuron adds.
+
+Over the first three neurons of low-feature \texttt{cpl}, cumulative recall rose from 0.2633 to 0.6450 while precision increased
+from 0.6335 to 0.6638. Low-feature \texttt{svm} and \texttt{logreg} reached slightly higher recall, with precision falling
 to 0.5857 and 0.5487, respectively (Table~\ref{tab:synthetic_recovery_summary}).
-At target 25, LR recovered 96.08\% of informative variables by the fifth neuron on average,
+High-feature \texttt{logreg} recovered 96.08\% of informative variables by the fifth neuron on average,
 but only 5.61\% of the selected variables were informative.
-Figure~\ref{fig:synthetic_sparse_recovery} shows how the composition of successive selections
-changed at target five.
 
 \begin{table}[htbp]
 \centering\small\setlength{\tabcolsep}{4pt}
@@ -112,6 +140,11 @@ up to one, three or five neurons on each of the 100 synthetic splits.}
 
 \begin{figure}[htbp]
 \centering
+\includegraphics[width=\linewidth]{figures/synthetic_diagnostics_low.png}
+\caption{Synthetic benchmark, target width five. Rows and bands follow
+Figure~\ref{fig:colon_sparse_accuracy}. The number of available splits decreases with depth.}
+\label{fig:synthetic_sparse_accuracy}
+\par\medskip
 \includegraphics[width=\linewidth]{figures/synthetic_recovery_low.png}
 \caption{Synthetic feature recovery, target width five. The top row shows cumulative recall
 and precision. The other rows show the fractions and counts of informative and noise features
@@ -119,9 +152,15 @@ selected by the individual neuron. Bands show one standard deviation across avai
 \label{fig:synthetic_sparse_recovery}
 \end{figure}
 
-\subsection*{Do additional variables represent new sources?}
+Figure~\ref{fig:synthetic_sparse_recovery} shows how these table summaries arise across neuron depth.
+For low-feature \texttt{cpl} and \texttt{svm}, cumulative informative-feature recall increases over the first few
+neurons, confirming that later neurons can recover signal not selected by the first neuron.
+At the same time, the per-neuron fractions show a rapid shift: later neurons contain less informative signal and
+more noise, especially for \texttt{svm}.
+
+\subsubsection*{Source coverage}
 Every first neuron selected at least one measurement of each of the two stronger sources.
-Only the weakest source could therefore extend coverage. For CPL at target five, the mean
+Only the weakest source could therefore extend coverage. For low-feature \texttt{cpl}, the mean
 number of informative variables rose from 3.16 to 7.74, yet the mean number of represented
 sources rose only from 2.01 to 2.03 (Table~\ref{tab:synthetic_sources}). Of 458 additional
 informative selections counted across the 100 splits, 456 came from sources already represented
@@ -140,7 +179,19 @@ to the overall accuracy change $\Delta$, both in percentage points.}
 \label{tab:synthetic_sources}
 \end{table}
 
+\begin{samepage}
 For the SVM and LR targeting five features, splits with unchanged coverage accounted for
 2.2 and 2.3 percentage points of their respective 2.6-point gains. Conversely, LR targeting
 25 features gained a source in 51 splits and selected 71.50 additional noise variables on
 average. It reached all three sources in 98 splits, yet accuracy fell from 0.8400 to 0.8330.
+\par\end{samepage}
+
+\subsection*{Realized neuron depth}
+Although the nominal maximum depth was 31 neurons, the number of neurons that could actually be fitted varied
+substantially across learners, regularization regimes, and datasets.
+On the colon cancer benchmark, all three high-feature settings reached the 31-neuron limit in every
+split. In the low-feature settings, the median depths were 6 for \texttt{cpl}, 17 for \texttt{svm}
+and 16 for \texttt{logreg}.
+On the synthetic benchmark, the sequences were shorter overall, ranging from 2 neurons for low-feature
+\texttt{cpl} to 17 neurons for high-feature \texttt{logreg}.
+Realized depth reflects how quickly each learner runs out of features it can select under the imposed regularization.

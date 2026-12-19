@@ -1,28 +1,53 @@
 \section*{Introduction}
 
-High-dimensional gene-expression data contain correlated variables that may represent the same
-underlying processes. When sparse classifiers are fitted sequentially on disjoint feature subsets,
-successive models may use distinct measurements of a common source of signal. Combining their
-predictions may improve classification even if source coverage remains unchanged. This raises two
-questions about successive classifiers. How frequently do they reach additional sources of signal,
-and how does their source coverage relate to the accuracy of their vote?
+High-dimensional biological datasets are challenging for linear classifiers due to the small-sample, many-feature
+regime and strong feature redundancy. Layered sparse classifiers provide an interpretable approach by learning
+sequential neurons and removing selected features after each step.
+This setting is also a classical use case for sparse linear modeling and embedded feature selection
+\citep{tibshirani1996lasso,ng2004l1l2,saeys2007review}.
 
-Complex layers of formal neurons provide a direct way to study this question
-\citep{bobrowski2021,bobrowski2022}. Each neuron is a sparse linear classifier. Once fitted, it retains
-its vote and the features it selected become unavailable to all subsequent neurons. The resulting
-classifiers use disjoint sets of variables, even when the variables themselves are strongly correlated.
-We use depth to denote the number of neurons included in the vote.
+This work focuses on two complementary benchmarks. The first is the colon cancer microarray dataset,
+one of the canonical benchmarks in bioinformatics and machine learning for high-dimensional classification
+\citep{alon1999,guyon2002,dudoit2002,li2004}. It has been used for more than two decades to evaluate
+feature selection, sparse linear models, and stability of classification when the number of measured
+features is much larger than the number of samples.
 
-We examine this sequence on two benchmarks. The colon cancer microarray data \citep{alon1999}
-allow us to measure how voting changes the classification of tumor and normal tissue. The origins of
-the predictive signals in these measurements are unknown. We therefore also use a synthetic benchmark
-in which twelve informative variables measure three known latent sources. There we can distinguish
-additional measurements of a source already represented in the first neuron, measurements of a
-previously unrepresented source, and independent noise.
+The second benchmark is synthetic and is introduced for a different purpose. Real biological datasets provide
+realistic distributional complexity, but they do not reveal the true predictive contribution of each feature.
+As a consequence, they are suitable for measuring predictive performance and sparsity, but not for directly
+measuring whether a method recovers the genuinely informative variables before drifting toward purely noisy
+ones. This distinction is particularly important in high-dimensional gene-expression studies,
+where feature selection and classifier evaluation can become confounded by selection bias if the protocol is
+not carefully separated across training and test data \citep{ambroise2002,krawczuk2016feature}. To address
+this limitation, we add a synthetic binary benchmark with known informative features and independent noise
+features. The twelve informative variables measure three known sources, so we can also ask
+whether successive neurons select different measurements of a source already represented in the first
+neuron or reach a previously unrepresented source.
 
-Our contribution is an empirical analysis of how these three types of feature selection accompany
-changes in prediction. We compare three sparse linear learners at two target sizes for the first
-neuron. We calibrate each fit using only its training fold and compare votes on the same held-out
-observations, including splits where the layer stops early. We ask whether an early vote can improve
-when the set of represented sources stays fixed, and whether broader source coverage consistently
-coincides with better prediction.
+We compare three methods under the same protocol:
+\texttt{cpl}, \texttt{svm}, and \texttt{logreg}. Here, \texttt{cpl} denotes the convex piecewise-linear
+base learner used in the complex-layer formal-neuron construction \citep{bobrowski2021,bobrowski2022}: its
+hinge-loss objective with L1 regularization is convex and piecewise linear, which allows each sparse neuron to
+be trained through linear programming. In contrast,
+\texttt{svm} denotes the squared-hinge-loss linear SVM with L1 regularization, and \texttt{logreg} denotes
+the corresponding L1-regularized logistic-regression base learner.
+The goal is to assess how predictive performance, sparsity,
+available depth, and feature-recovery behavior evolve across successive neurons in a controlled repeated
+cross-validation setup.
+The compared learners are all grounded in well-established sparse linear classification frameworks, including
+L1-regularized logistic models and large-scale linear classifiers \citep{friedman2010glmnet,fan2008liblinear}.
+
+Rather than assuming that aggregating many neurons must monotonically improve classification, we study a more
+basic question: what does each next neuron contribute, and when can it be constructed at all? In particular,
+we ask how much predictive signal is captured by the first neurons, when later neurons still add complementary
+information, how many splits support each depth, and when selected features become dominated
+by noise.
+
+Main contributions:
+\begin{enumerate}[noitemsep]
+\item A comparison of three sparse linear learners within the same complex-layer framework.
+\item Repeated cross-validation on the colon cancer dataset with class-specific metrics.
+\item A synthetic benchmark with known feature relevance for direct feature-recovery analysis.
+\item Neuron-by-neuron analysis of accuracy, sparsity, available depth, voting, and feature recovery.
+\item An analysis of how changes in source coverage relate to changes in voting accuracy.
+\end{enumerate}

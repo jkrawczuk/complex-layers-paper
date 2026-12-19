@@ -1,8 +1,8 @@
 # Manuscript Figures
 
-This directory contains the final raster figure assets included by `paper/main.tex`.
+Figure 1 uses the vector diagram `workflow.pdf`. Its example shows three neurons selecting five features each from an initial pool of 20.
 
-Current manuscript panels:
+The eight experimental panels are stored as PNG files.
 
 - `colon_diagnostics_low.png`
 - `colon_diagnostics_high.png`

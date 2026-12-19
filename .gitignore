@@ -36,6 +36,7 @@ notes/
 *.lot
 *.out
 *.pdf
+!/paper/figures/workflow.pdf
 *.run.xml
 *.synctex.gz
 *.toc

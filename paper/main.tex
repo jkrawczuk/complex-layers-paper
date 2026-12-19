@@ -27,8 +27,9 @@ the same underlying signal. We asked how often successive classifiers in a compl
 reach new sources of signal and how their votes affect prediction.
 
 \textbf{Methods.}
-We evaluated three $L_1$-regularized linear classifiers with hinge, squared hinge and logistic
-loss on a colon cancer microarray dataset (62 samples) and a synthetic dataset (100 samples),
+We compared a convex piecewise-linear classifier (CPL) with hinge loss, a support vector
+machine with squared hinge loss and logistic regression. All three used $L_1$ regularization.
+We used a colon cancer microarray dataset (62 samples) and a synthetic dataset (100 samples),
 each with 2,000 features. In ten repetitions of stratified ten-fold cross-validation, we
 calibrated the first classifier to select approximately 5 or 25 features within each training
 fold. Each subsequent classifier used the remaining features. We compared the first classifier
@@ -36,12 +37,7 @@ with a vote of up to three classifiers. On synthetic data, twelve informative va
 measured three known sources.
 
 \textbf{Results.}
-Mean accuracy increased in ten of twelve configurations. For hinge loss targeting five
-features on synthetic data, informative-feature recall rose from 26.3\% to 64.5\% and
-accuracy from 82.2\% to 84.1\%. Only two of 100 splits gained a source. With logistic loss
-targeting 25 features, 51 splits gained a source while accuracy fell from 84.0\% to 83.3\%.
-On the colon data, the latter configuration increased balanced accuracy from 76.8\% to
-82.1\% and normal-tissue specificity from 67.5\% to 75.5\%.
+Voting with up to three neurons improved mean accuracy in ten of twelve configurations. On synthetic data, CPL targeting five features increased informative-feature recall from 26.3\% to 64.5\%, while source coverage increased in only 2\% of splits. On the colon cancer dataset, layered logistic regression improved balanced accuracy from 76.8\% to 82.1\%.
 
 \textbf{Conclusion.}
 In this simulation, voting improved even when successive classifiers selected further
@@ -59,6 +55,7 @@ accuracy captured distinct aspects of the fitted layer.
 \input{sections/methods}
 \input{sections/results}
 \input{sections/discussion}
+\clearpage
 \input{sections/conclusion}
 
 \section*{Data and code availability}
@@ -69,14 +66,19 @@ and its metadata identify the informative features and their source blocks. The 
 includes the resulting tables and figures. Running the scripts recreates the individual
 split predictions locally.
 
+\begin{samepage}
 \section*{Acknowledgments}
 This article is the outcome of collaboration developed during Jerzy Krawczuk's research internship at the
 Institute of Biocybernetics and Biomedical Engineering, Polish Academy of Sciences, under the supervision of
 Professor Leon Bobrowski.
-The authors used OpenAI ChatGPT and OpenAI Codex (\url{https://chatgpt.com/}) during preparation
-and revision to assist with literature searches, drafting and editing text, implementing and
-checking the analyses in Python, and preparing the figures, tables and LaTeX source.
+The authors used OpenAI ChatGPT and OpenAI Codex \mbox{(\url{https://chatgpt.com/})}
+as tools during manuscript and artifact preparation: for language editing,
+restructuring selected manuscript passages, assistance with Python and LaTeX code edits, and drafting
+figure/table arrangement changes.
 
+\par\end{samepage}
+
+\clearpage
 \bibliography{references}
 
 \input{sections/appendix}

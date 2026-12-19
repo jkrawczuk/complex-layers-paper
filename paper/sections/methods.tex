@@ -1,85 +1,134 @@
 \section*{Materials \& Methods}
 
-\subsection*{Data and preprocessing}
-The colon cancer benchmark \citep{alon1999} contains 2,000 gene-expression measurements for each of
-40 tumor and 22 normal tissue samples. We used the CSV export of the expression matrix from the
-Bioconductor \texttt{colonCA} package (\url{https://doi.org/10.18129/B9.bioc.colonCA}).
-We applied no additional log transformation, gene filtering or imputation to this matrix.
-The benchmark has a long history in feature selection and classification
-\citep{guyon2002,dudoit2002,li2004}.
+\subsection*{Dataset}
+We use two datasets: one real benchmark and one synthetic benchmark.
 
-The synthetic benchmark contains 100 samples and 2,000 features. We drew three independent standard
-normal sources $z_{ib}$ per sample $i$, with strengths $s=(1.2,0.9,0.6)$. Samples with scores
-$r_i=\sum_{b=1}^{3}s_b z_{ib}+\eta_i$ above the sample median were labeled positive, giving 50
-observations per class. For each source $b$, we generated a block $G_b$ of four measurements
+\subsubsection*{Real-data benchmark: colon cancer}
+We use the colon cancer dataset, originally introduced by \cite{alon1999}. It is a gene-expression
+microarray benchmark built from colon tumor and normal tissue samples.
+The tabular data used in this study are a CSV export of the expression matrix distributed by the Bioconductor
+\texttt{colonCA} experiment data package, available through Bioconductor at
+\url{https://bioconductor.org/packages/release/data/experiment/html/colonCA.html} and identified by DOI
+\url{https://doi.org/10.18129/B9.bioc.colonCA}. The project repository includes this CSV as the input table
+used by the Python experiments.
+In the commonly used machine-learning representation, the data matrix contains:
+\begin{itemize}[noitemsep]
+\item 62 objects (samples),
+\item 2,000 gene-expression features,
+\item binary labels: \texttt{tumor} (40) and \texttt{normal} (22).
+\end{itemize}
+
+The dataset originates from the Alon et al. colon adenocarcinoma study published in 1999 \citep{alon1999}
+and has since become a long-standing reference problem for sparse learning and feature selection in
+bioinformatics, with representative comparative results in \cite{guyon2002,dudoit2002,li2004}.
+
+\subsubsection*{Synthetic benchmark with known informative features}
+To assess feature recovery directly, we generate a synthetic binary classification dataset in which the
+informative features are known by construction. The dataset contains a small set of signal-bearing variables
+and many unrelated noise variables, so later neurons can be evaluated not only by predictive accuracy but also
+by whether they recover additional informative features or move toward noise. It has:
+\begin{itemize}[noitemsep]
+\item 100 samples,
+\item 2,000 features (12 informative and 1,988 noise features),
+\item balanced classes: 50 negative and 50 positive samples.
+\end{itemize}
+
+The construction is based on three latent signal sources. For each sample $i$ and source
+$b \in \{1,2,3\}$, a latent value $z_{ib}$ is drawn from a standard normal distribution. The three sources have
+decreasing strengths $s=(1.2,\;0.9,\;0.6)$. The class score is generated directly from these latent signals:
 \[
-x_{ibk}=s_b v_k z_{ib}+\epsilon_{ibk},\qquad v=(1.4,-1.15,0.9,-0.65).
+r_i=\sum_{b=1}^{3}s_b z_{ib}+\eta_i,
 \]
-The independent, centered Gaussian errors $\eta_i$ and $\epsilon_{ibk}$ have standard deviations
-0.55 and 0.2, respectively. The remaining 1,988 features are independent standard normal noise.
-We used one realization (NumPy default generator, seed 42). Block identities and informative-feature
-indices were used only for evaluation.
+where $\eta_i$ is Gaussian label noise with scale 0.55. The score is thresholded at its median, yielding
+exactly 50 negative and 50 positive samples.
 
-For each split of either dataset, we centered and scaled each feature using the training mean and
-sample standard deviation, replacing a zero scale by one. We applied the same transformation to
-the held-out observations. All supervised fitting steps, including the calibration of sparsity, used
-the training fold alone \citep{ambroise2002,krawczuk2016feature}.
-
-\subsection*{Sparse linear classifiers}
-Each neuron uses a score $f(x)=w^\top x+b$ and binary labels $y_i\in\{-1,+1\}$. Writing
-$t_i=y_i f(x_i)$ and $N_{y_i}$ for the training count of the class of observation $i$, we minimize
+Each latent source is represented in the observed feature matrix by four informative features. We denote
+the four features of source $b$ by $G_b$. For an informative feature $j$ assigned to source $b$, the observed value is a noisy measurement of the corresponding
+latent source:
 \[
-\lVert w\rVert_1 + P(b) + C\sum_i \frac{\ell(t_i)}{2N_{y_i}}.
+x_{ij}=w_j z_{ib}+\epsilon_{ij}.
 \]
-Thus each class receives half the total sample weight. The three classifiers share the
-$L_1$-regularized linear formulation and differ in their loss functions and intercept treatment.
-The convex piecewise-linear classifier (CPL) uses hinge loss $\max(0,1-t)$, the linear
-support vector machine (SVM) uses squared hinge loss $\max(0,1-t)^2$
-\citep{fan2008liblinear}, and logistic regression (LR) uses $\log(1+\exp(-t))$.
-CPL and LR have a free intercept, $P(b)=0$. The SVM includes the intercept as a penalized
-constant feature with unit scaling, so $P(b)=|b|$. The intercept never counts toward feature width.
+The feature noise $\epsilon_{ij}$ is Gaussian with scale 0.2. Within $G_b$, the four weights are
+$s_b(1.4,-1.15,0.9,-0.65)$. The weights $w_j$ decrease in absolute value
+within each source and alternate in sign, so the informative variables are not all positively correlated with
+the class label. The resulting matrix contains 12 informative features and 1,988 independent standard normal noise features.
+We generated one realization (seed 42) and reserved the group labels for evaluation.
+Because the informative set is fixed by construction, the benchmark supports both predictive evaluation and
+feature-recovery analysis.
 
-\subsection*{Calibration and layer construction}
-For each learner and training fold, we target either 5 or 25 selected features in the first
-neuron. A feature is selected when $|w_j|>10^{-8}$. We evaluate $C=0.125$ and $1$, then
-double the upper value until the width reaches the target or $C$ reaches 64 for CPL and SVM
-or 256 for LR. We refine the interval using geometric midpoints for up to 12 steps, stopping
-on an exact match. If the upper bound falls short, we refine around the closest observed width.
-Among tested values yielding nonempty selections we minimize the absolute deviation from the
-target, breaking ties in favor of smaller $C$. Predictive accuracy plays no role in this search.
+\subsubsection*{Data preprocessing}
+For the colon cancer benchmark, the input matrix was used as exported from the Bioconductor
+\texttt{colonCA} package. No additional log transformation, gene filtering or imputation was applied.
 
-We refit the first neuron, verify its width and keep its $C$ fixed for the rest of the layer.
-After each fit we remove the selected variables from the candidate pool and fit the next neuron
-to the same training labels. We stop at 31 neurons, when no candidate remains or when a fit
-selects no features. Only nonempty selections contribute to the vote. The target constrains
-the initial width approximately. Later neurons can select different numbers of features.
-Figure~\ref{fig:workflow} separates the fitting steps from the two evaluations.
+Both benchmarks were standardized within each cross-validation split. Feature means and standard deviations
+were estimated on the training fold and then applied to the corresponding held-out fold. Class labels were
+encoded internally by the classifier implementation for binary learning. Feature selection, neuron fitting,
+voting-weight estimation, and all metric calculations were performed within the training/test split structure;
+held-out test labels were not used during training or feature selection.
 
-\begin{figure}[htbp]
-\centering\small
-\setlength{\fboxsep}{5pt}
-\textbf{Training fold}\\[4pt]
-\fbox{Standardize training features and calibrate $C$ for target width}\\[3pt]
-$\downarrow$\\[3pt]
-\fbox{Fit the first neuron}\\[3pt]
-$\downarrow$\\[4pt]
-\fbox{\shortstack{Retain neuron\\Remove selected features}}
-$\longrightarrow$
-\fbox{Fit next neuron at fixed $C$}\\[3pt]
-$\circlearrowleft$ Repeat retention, removal and fitting until stopping.\\[2pt]
-$\downarrow$\\[4pt]
-\textbf{Evaluate the fitted sequence}\\[4pt]
-\begin{tabular}{@{}c@{\qquad}c@{}}
-\fbox{\shortstack{Held-out observations\\Apply training-fold scaling\\Combine predictions by voting}} &
-\fbox{\shortstack{Synthetic feature indices\\Compare selections with known blocks\\Classify added features by source}}\\[5pt]
-$\downarrow$ & $\downarrow$\\[3pt]
-Accuracy and class-specific recall & Feature recovery and source coverage
-\end{tabular}
-\caption{Workflow for one split and learner. Retain each fitted neuron for voting.
-Stop when the next fit selects no features, the feature pool is empty or 31 neurons have
-been fitted. Synthetic block information enters only the evaluation.}
-\label{fig:workflow}
-\end{figure}
+\subsection*{Model family}
+The core model is a complex-layer classifier that sequentially trains sparse formal neurons and removes selected
+features after each neuron. This construction follows the Complex Layers of Formal Neurons line of work
+\cite{bobrowski2021,bobrowski2022}. For analysis, we treat neuron depth $n$ as a model dimension in its own
+right. For each depth, we inspect both the prediction of the $n$-th neuron itself and the cumulative prediction
+obtained by majority voting over the first $n$ neurons.
+
+The label \texttt{cpl} refers to the convex piecewise-linear base learner used in this study, which combines hinge loss with L1 regularization. It is evaluated
+inside the same complex-layer protocol as two standard sparse linear baselines: \texttt{svm}, a squared-hinge
+linear SVM, and \texttt{logreg}, an L1-regularized logistic-regression learner.
+The use of L1-type regularization is motivated by its long-standing role in sparse estimation and feature
+selection for high-dimensional problems \cite{tibshirani1996lasso,ng2004l1l2}. For logistic regression, the
+computational perspective is closely related to regularization-path methods such as \texttt{glmnet}
+\cite{friedman2010glmnet}, while the practical large-scale linear classification setting is represented by
+\texttt{LIBLINEAR} \cite{fan2008liblinear}.
+These techniques were selected because they share the same sparse linear model class and therefore allow a
+controlled comparison of neuron depth across three L1-regularized linear learners: LP-based hinge loss for
+\texttt{cpl}, squared hinge loss for \texttt{svm}, and logistic loss for \texttt{logreg}.
+
+For binary labels $y_i \in \{-1,+1\}$ and linear score $f(x_i)=w^\top x_i + b$, let $N$ be the number of
+training samples in the current fold, $p$ the number of currently available features, and
+$\lVert w\rVert_1=\sum_{j=1}^{p}|w_j|$. With larger $C$ corresponding to weaker effective regularization, the
+fitted neurons minimize:
+\[
+\begin{aligned}
+\texttt{cpl}:&\quad \min_{w,b}\ \lVert w\rVert_1
+    + C\,\frac{1}{N}\sum_{i=1}^{N}\max\!\left(0,\,1-y_i f(x_i)\right),\\
+\texttt{svm}:&\quad \min_{w,b}\ \lVert w\rVert_1
+    + C\,\frac{1}{N}\sum_{i=1}^{N}\max\!\left(0,\,1-y_i f(x_i)\right)^2,\\
+\texttt{logreg}:&\quad \min_{w,b}\ \lVert w\rVert_1
+    + C\,\frac{1}{N}\sum_{i=1}^{N}\log\!\left(1+\exp(-y_i f(x_i))\right).
+\end{aligned}
+\]
+For \texttt{cpl}, both the hinge-loss term and the L1 term are piecewise linear, so the sparse neuron can be
+trained as a linear programming problem. In the diagnostic plots below, ``training loss'' denotes the empirical
+loss term in these objectives, while ``L1 norm'' denotes $\lVert w\rVert_1$.
+
+\subsection*{Regularization calibration}
+Because the three base learners use different optimization schemes and induce sparsity at different rates,
+their regularization parameters are not directly comparable on a shared numerical scale. To make the comparison
+more interpretable, we calibrate two representative regularization settings for each model on each dataset.
+
+\begin{samepage}
+The calibration procedure is performed independently within each training fold. For a given model and
+candidate value of $C$, we fit only the first neuron on the training fold and record the number of selected
+features. We select two values of $C$, corresponding to the low-feature and high-feature settings below.
+\begin{itemize}[noitemsep]
+\item a \textbf{low-feature} setting targeting approximately five selected features in the first neuron;
+\item a \textbf{high-feature} setting targeting approximately twenty-five selected features in the first neuron.
+\end{itemize}
+\end{samepage}
+
+For each setting, we select the candidate value of $C$ yielding the nonempty feature set closest to the
+target, breaking ties in favor of a smaller $C$. The selected value is used for all subsequent neurons
+within that fold. Calibration uses training data only.
+
+This calibration does not make the models equivalent, and it is not intended to support a strict ranking of
+the base learners. Its purpose is to place each learner in two interpretable feature-count regimes and then
+study how that learner behaves as successive neurons are added. Realized first-neuron widths can still differ
+across learners under cross-validation, especially when the sparsity path changes abruptly with $C$.
+This choice follows the broader methodological view that comparisons between sparse learners should distinguish
+the induced first-neuron width from the raw numerical value of the regularization parameter itself
+\citep{ng2004l1l2,saeys2007review}.
 
 \begin{table}[htbp]
 \centering\small
@@ -90,36 +139,88 @@ summarize the selected regularization parameter.}
 \label{tab:regularization_calibration}
 \end{table}
 
-\subsection*{Prediction and resampling}
-We used ten repetitions of stratified ten-fold cross-validation (seed 42), with identical splits
-across methods within each dataset. We evaluated each neuron separately and combined successive
-neurons by majority vote. Ties favor the first neuron, so in binary classification two neurons
-always reproduce its decision. Three is the earliest depth at which the uniform vote can change.
-As a secondary analysis, we weighted each vote in proportion to
-$\max(0,\mathrm{BA}^{\mathrm{train}}_j-0.5)$ for neuron $j$, using uniform weights when all
-scores were zero. Balanced accuracy (BA) is the mean of sensitivity and specificity. Sensitivity
-measures recall of tumor or synthetic positive samples and specificity measures recall of normal
-or synthetic negative samples.
+\subsection*{Evaluation protocol}
+For both benchmarks, we use repeated stratified cross-validation with a fixed random seed (42).
+Both benchmarks reported in this manuscript use 10 folds and 10 repeats, giving 100 train/test splits for
+each dataset and model configuration. We use the same splits for all methods within a dataset.
+In the experiments, the two classes receive equal total weight in the loss, and the SVM includes
+the intercept in the L1 penalty.
+All preprocessing, feature selection, neuron fitting, and vote-weight estimation are performed within each
+training fold before evaluation on the held-out fold.
 
-The unlayered $L_1$ logistic references are the first LR fits at each target width. We also
-fitted a random forest on all features in each training fold using 500 bootstrap trees,
-square-root feature sampling, balanced class weights, unrestricted depth and seed 42.
-We used this fixed reference without tuning it on the benchmarks.
+Figure~\ref{fig:workflow} summarizes the complex-layer procedure within each train/test split.
+\begin{enumerate}[noitemsep]
+\item We standardize the features and calibrate $C$ using the training fold only.
+\item We refit the first neuron, verify its width and hold $C$ fixed for the rest of the sequence.
+\item After each neuron fit, features with non-zero coefficients are removed from the candidate pool
+for subsequent neurons.
+\item Fitting stops after 31 neurons, when no features remain or when a fit selects no features.
+Only neurons with a nonempty feature set enter the vote.
+\item Predictions are computed on the held-out test fold.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/workflow.pdf}
+\caption{Workflow for one split and learner. (a) We calibrate $C$ on the training fold and
+keep it fixed as we fit successive neurons. (b) In this example, each of three neurons selects
+five features from the remaining pool. The feature sets $F_i$ are disjoint. Synthetic source
+labels are used only for evaluation.}
+\label{fig:workflow}
+\end{figure}
+
+For each split and neuron depth $n$, we evaluate three predictive summaries:
+\begin{itemize}[noitemsep]
+\item \textbf{vote prediction}: majority vote over the first $n$ neurons;
+\item \textbf{weighted vote prediction}: vote over the first $n$ neurons with weights estimated only from the
+training fold;
+\item \textbf{neuron prediction}: prediction of the $n$-th neuron only.
+\end{itemize}
+Ties in the unweighted vote are resolved by the prediction of the first neuron. Therefore, in the binary case,
+the unweighted vote at $n=2$ is identical to the first-neuron prediction within any split where the second neuron
+is available. Three neurons give the first opportunity for the unweighted vote to change.
+
+For the weighted vote, each neuron receives a non-negative quality score derived from its training-fold
+balanced accuracy:
+\[
+q_j=\max\left(0,\mathrm{BA}^{\mathrm{train}}_j-0.5\right),
+\qquad
+w_j=\frac{q_j}{\sum_{\ell=1}^{n} q_\ell}.
+\]
+If all $q_j$ are zero, uniform weights are used. The chance-level offset of 0.5 makes neurons with no
+above-chance balanced accuracy contribute zero weight. Because all weights are computed on the training fold,
+this procedure does not use held-out labels.
+
+Balanced accuracy (BA) is the mean of sensitivity and specificity. Sensitivity measures recall of
+tumor or synthetic positive samples and specificity measures recall of normal or synthetic negative
+samples.
+
+We compare the layers with ordinary L1-regularized logistic regression (LR) and a random forest on
+the same splits. The first \texttt{logreg} neuron at each target width provides the corresponding
+unlayered LR prediction. The random forest uses all features, 500 bootstrap trees, square-root
+feature sampling, balanced class weights, unrestricted depth and seed 42.
 
 For split $s$ with $D_s$ fitted neurons, the vote at a requested depth $n$ uses the first
-$\min(n,D_s)$ neurons. We average these split-level metrics equally across all 100 splits,
-comparing the first neuron, a vote of up to three neurons and the complete fitted layer.
-We apply the same convention to cumulative feature summaries in the tables. In contrast,
-the diagnostic and feature-recovery curves at depth $n$ describe only splits reaching that
-depth. Their composition can therefore change with depth. Shading indicates one sample
-standard deviation across contributing splits, clipped to valid ranges. The folds share
-observations and these bands describe variation across splits.
+$\min(n,D_s)$ neurons. The tables and class-specific voting curves average over all 100 splits,
+giving each split equal weight. We compare the first neuron with the vote of up to three neurons
+and the vote of the complete layer. The same rule applies to cumulative feature summaries in the tables.
 
-\subsection*{Feature recovery and source coverage}
-Let $S_{sn}$ denote the union of selected features through the requested depth in split $s$,
-and $I=\bigcup_b G_b$ the twelve informative variables. Cumulative precision is
-$|S_{sn}\cap I|/|S_{sn}|$ and recall is $|S_{sn}\cap I|/12$. In an exploratory analysis
-we also record the set of represented sources
+The diagnostic and feature-recovery curves at depth $n$ summarize only the splits in which that
+depth was actually available. We therefore report the number of available CV splits supporting each
+depth. A higher mean accuracy at a later depth can partly reflect the subset of splits in which
+that later neuron could be built. Shaded bands show one sample standard deviation above and below
+the mean across contributing splits, clipped to valid ranges.
+
+For the synthetic benchmark, the known set of 12 informative features lets us separate predictive performance
+from feature-recovery behavior. Feature precision is the fraction of selected features that are informative,
+and feature recall is the fraction of all informative features that have been selected. Per-neuron summaries
+show what each newly fitted neuron selects, whereas cumulative summaries show how much signal has been recovered
+by the sequence up to depth $n$. This provides a direct check on whether later neurons add informative features
+or mostly select noise.
+
+\subsubsection*{Source coverage}
+Let $S_{sn}$ denote the union of selected features through the requested depth in split $s$.
+In an exploratory analysis we also record the set of represented sources
 \[
 H_{sn}=\{b:S_{sn}\cap G_b\ne\varnothing\}.
 \]
@@ -140,7 +241,8 @@ is the contribution from splits that gained a source. This is a descriptive part
 the observed change. We did not use it to choose models or tune the layer.
 
 \subsection*{Computational environment}
-We implemented the experiments in Python using NumPy, SciPy, scikit-learn, pandas and
-Matplotlib. The repository records dependency versions in \texttt{poetry.lock} and provides
-scripts for generating the synthetic data, fitting the models, computing metrics and
-producing the tables and figures.
+All experiments were implemented in Python and are distributed with the manuscript repository. The repository
+specifies Python 3.13 or 3.14 with Poetry-managed dependencies. Package versions are pinned in \texttt{poetry.lock}, including
+\texttt{numpy}, \texttt{scipy}, \texttt{scikit-learn}, \texttt{pandas}, and \texttt{matplotlib}. The repository
+scripts provide the workflow for regenerating raw predictions, metric tables, and figures from the input
+datasets.
