@@ -3,9 +3,9 @@
 \section*{Appendix}
 
 \subsection*{High-feature diagnostic trajectories}
-The main Results section uses low-feature diagnostic panels to keep the visual narrative focused on the regimes
-where successive neurons are easiest to inspect. For completeness, the corresponding high-feature panels are
-shown below for both benchmarks.
+For a target width of 25, Figures~\ref{fig:colon_sparse_accuracy_high} and~\ref{fig:colon_classes_high} show the colon cancer diagnostics and class metrics.
+Figures~\ref{fig:synthetic_sparse_accuracy_high} and~\ref{fig:synthetic_sparse_recovery_high} show the synthetic diagnostics and feature recovery.
+The panel labels and plotting conventions follow the corresponding figures for target width five.
 
 \begin{figure}[!ht]
 \centering
@@ -15,8 +15,7 @@ Figure~\ref{fig:colon_sparse_accuracy}.}
 \label{fig:colon_sparse_accuracy_high}
 \par\medskip
 \includegraphics[width=\linewidth]{figures/colon_class_metrics_high.png}
-\caption{Colon cancer class metrics, target width 25. Lines and bands follow
-Figure~\ref{fig:colon_classes}.}
+\caption{Colon cancer class metrics, target width 25. Dashed lines show the random forest and dotted lines show unlayered LR at target width 25. Other conventions follow Figure~\ref{fig:colon_classes}.}
 \label{fig:colon_classes_high}
 \end{figure}
 

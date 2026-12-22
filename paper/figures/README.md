@@ -2,16 +2,20 @@
 
 Figure 1 uses the vector diagram `workflow.pdf`. Its example shows three neurons selecting five features each from an initial pool of 20.
 
-The eight experimental panels are stored as PNG files.
+Figures 2 to 9 are generated as separate PNG files. Each panel is labelled alphabetically
+from left to right, one row at a time. The manuscript captions explain the line styles,
+colors and markers.
 
-- `colon_diagnostics_low.png`
-- `colon_diagnostics_high.png`
-- `synthetic_diagnostics_low.png`
-- `synthetic_diagnostics_high.png`
-- `synthetic_recovery_low.png`
-- `synthetic_recovery_high.png`
-- `colon_class_metrics_low.png`
-- `colon_class_metrics_high.png`
+| Figure | Source file |
+| --- | --- |
+| 2 | `colon_diagnostics_low.png` |
+| 3 | `colon_class_metrics_low.png` |
+| 4 | `synthetic_diagnostics_low.png` |
+| 5 | `synthetic_recovery_low.png` |
+| 6 | `colon_diagnostics_high.png` |
+| 7 | `colon_class_metrics_high.png` |
+| 8 | `synthetic_diagnostics_high.png` |
+| 9 | `synthetic_recovery_high.png` |
 
 The files are generated from local experiment bundles under `results/revision/` and baseline results under `results/revision_baselines/` using:
 

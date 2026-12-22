@@ -8,8 +8,7 @@ The first neuron attained the target width in 1,184 of 1,200 fits
 features on the colon data, with widths between 21 and 25.
 
 Compared with the first neuron, the vote of up to three neurons improved mean BA
-in 10 of 12 configurations. The full layer improved it in only two
-(Tables~\ref{tab:colon_summary} and~\ref{tab:synthetic_performance}).
+in 10 of 12 configurations. The full layer improved it in only two.
 Voting with up to three neurons yielded higher mean balanced accuracy than voting with the full layer in
 11 of 12 configurations. The sole exception was logistic regression targeting 25 features on the colon
 cancer dataset, where mean balanced accuracy rose from 82.1\% to 83.2\% with the full layer.
@@ -61,17 +60,11 @@ BA of 0.8450 was the highest among the six three-neuron votes on this dataset.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/colon_diagnostics_low.png}
-\caption{Colon cancer, target width five. Rows show held-out balanced accuracy for individual neurons
-and both votes, features selected by each neuron, available splits and training diagnostics.
-The last row scales each curve by its maximum. It shows the coefficient $L_1$ norm and
-the unweighted mean training loss (hinge for CPL, squared hinge for SVM and logistic for LR).
-Bands show one standard deviation across available splits.}
+\caption{Colon cancer, target width five. (A--C) Held-out balanced accuracy for each neuron (red squares), uniform voting (blue circles) and weighted voting (green triangles). (D--F) Features per neuron. (G--I) Available splits. (J--L) Unweighted mean training loss (green circles) and coefficient $L_1$ norm (orange squares), each scaled by its maximum. Loss is hinge for CPL, squared hinge for SVM and logistic for LR. Bands show one standard deviation across available splits.}
 \label{fig:colon_sparse_accuracy}
 \par\medskip
 \includegraphics[width=\linewidth]{figures/colon_class_metrics_low.png}
-\caption{Colon cancer, target width five. Votes use up to $n$ neurons across all 100 splits.
-Bands show one standard deviation. Dashed lines show the random forest and dotted lines
-show unlayered LR (the first point in the LR column). Both have specificity 0.6833.}
+\caption{Colon cancer, target width five. Blue circles show uniform votes with up to $n$ neurons across 100 splits. (A--C) Balanced accuracy. (D--F) Sensitivity. (G--I) Specificity. Bands show one standard deviation. Dashed lines show the random forest and dotted lines show unlayered LR (the first point in the LR column). Both have specificity 0.6833.}
 \label{fig:colon_classes}
 \end{figure}
 
@@ -150,9 +143,7 @@ Figure~\ref{fig:colon_sparse_accuracy}. The number of available splits decreases
 \label{fig:synthetic_sparse_accuracy}
 \par\medskip
 \includegraphics[width=\linewidth]{figures/synthetic_recovery_low.png}
-\caption{Synthetic feature recovery, target width five. The top row shows cumulative recall
-and precision. The other rows show the fractions and counts of informative and noise features
-selected by the individual neuron. Bands show one standard deviation across available splits.}
+\caption{Synthetic feature recovery, target width five. (A--C) Cumulative recall (blue circles) and precision (purple diamonds). (D--F) Fractions and (G--I) counts of informative features (blue circles) and noise features (red squares) selected by each neuron. Bands show one standard deviation across available splits.}
 \label{fig:synthetic_sparse_recovery}
 \end{figure}
 

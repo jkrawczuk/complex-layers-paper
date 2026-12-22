@@ -7,7 +7,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
 
@@ -127,6 +126,16 @@ def _style_axis(ax):
     ax.spines["right"].set_visible(False)
 
 
+def _label_panels(axes):
+    """Match the panel references in each caption, reading left to right by row."""
+    for i, ax in enumerate(axes.flat):
+        ax.text(
+            0.026, 1.012, chr(ord("A") + i), transform=ax.transAxes,
+            fontsize=16.5, weight="bold", va="bottom", ha="left",
+            clip_on=False, color="#182332",
+        )
+
+
 def save_diagnostics_panel(bundles, out_path: Path):
     fig, axes = plt.subplots(
         4,
@@ -136,10 +145,6 @@ def save_diagnostics_panel(bundles, out_path: Path):
         sharey="row",
         gridspec_kw={"height_ratios": [1.15, 1.0, 0.60, 1.0], "hspace": 0.19, "wspace": 0.08},
     )
-    accuracy_handles = []
-    accuracy_labels = []
-    diagnostic_handles = []
-    diagnostic_labels = []
 
     for col, (model, label) in enumerate(MODELS):
         rows = _metrics(bundles[model])
@@ -155,23 +160,21 @@ def save_diagnostics_panel(bundles, out_path: Path):
         vote_lo, vote_hi = _variation(vote, vote_std, low=0.0, high=1.0)
         neuron_lo, neuron_hi = _variation(neuron, neuron_std, low=0.0, high=1.0)
 
-        line_neuron = ax_acc.plot(
+        ax_acc.plot(
             x, neuron, marker="s", linewidth=2.2, color=COLORS["neuron"], label="single neuron"
-        )[0]
-        line_vote = ax_acc.plot(
+        )
+        ax_acc.plot(
             x, vote, marker="o", linewidth=2.2, color=COLORS["vote"], label="uniform vote"
-        )[0]
+        )
         ax_acc.fill_between(x, neuron_lo, neuron_hi, color=COLORS["neuron"], alpha=0.10)
         ax_acc.fill_between(x, vote_lo, vote_hi, color=COLORS["vote"], alpha=0.10)
 
-        line_weighted = None
         if weighted:
             wx = _col(weighted, "n_neurons")
-            wcov = _col(weighted, "coverage_n")
             wvote = _col(weighted, "vote_balanced_accuracy")
             wstd = _col(weighted, "vote_balanced_accuracy_std")
             wlo, whi = _variation(wvote, wstd, low=0.0, high=1.0)
-            line_weighted = ax_acc.plot(
+            ax_acc.plot(
                 wx,
                 wvote,
                 marker="^",
@@ -179,7 +182,7 @@ def save_diagnostics_panel(bundles, out_path: Path):
                 linewidth=2.2,
                 color=COLORS["weighted"],
                 label="weighted vote",
-            )[0]
+            )
             ax_acc.fill_between(wx, wlo, whi, color=COLORS["weighted"], alpha=0.09)
 
         ax_acc.set_title(label)
@@ -223,9 +226,9 @@ def save_diagnostics_panel(bundles, out_path: Path):
         l1_norm_rel = l1_norm / l1_scale
         l1_norm_rel_std = l1_norm_std / l1_scale
 
-        line_loss = ax_diag.plot(
+        ax_diag.plot(
             x, loss_norm, marker="o", linewidth=2.2, color=COLORS["loss"], label="training loss"
-        )[0]
+        )
         ax_diag.fill_between(
             x,
             np.maximum(0.0, loss_norm - loss_norm_std),
@@ -233,9 +236,9 @@ def save_diagnostics_panel(bundles, out_path: Path):
             color=COLORS["loss"],
             alpha=0.10,
         )
-        line_l1 = ax_diag.plot(
+        ax_diag.plot(
             x, l1_norm_rel, marker="s", linewidth=2.2, color=COLORS["l1"], label="L1 norm"
-        )[0]
+        )
         ax_diag.fill_between(
             x,
             np.maximum(0.0, l1_norm_rel - l1_norm_rel_std),
@@ -250,38 +253,14 @@ def save_diagnostics_panel(bundles, out_path: Path):
         _style_axis(ax_diag)
 
         if col == 0:
-            accuracy_handles = [line_neuron, line_vote]
-            accuracy_labels = ["single neuron", "uniform vote"]
-            if line_weighted is not None:
-                accuracy_handles.append(line_weighted)
-                accuracy_labels.append("weighted vote")
-            diagnostic_handles = [line_loss, line_l1]
-            diagnostic_labels = ["training loss", "L1 norm"]
             ax_acc.set_ylabel("balanced accuracy")
             ax_features.set_ylabel("features")
             ax_splits.set_ylabel("CV splits")
             ax_diag.set_ylabel("scaled value")
 
-    fig.supxlabel("neuron depth n", x=0.5, y=0.006, fontsize=PANEL_FONT_SIZE)
-    fig.legend(
-        accuracy_handles,
-        accuracy_labels,
-        loc="upper center",
-        bbox_to_anchor=(0.50, 0.995),
-        ncol=3,
-        frameon=False,
-        fontsize=PANEL_FONT_SIZE,
-    )
-    fig.legend(
-        diagnostic_handles,
-        diagnostic_labels,
-        loc="lower center",
-        bbox_to_anchor=(0.50, 0.027),
-        ncol=2,
-        frameon=False,
-        fontsize=PANEL_FONT_SIZE,
-    )
-    fig.subplots_adjust(top=0.90, bottom=0.13)
+    _label_panels(axes)
+    fig.supxlabel("neuron depth n", y=0.008, fontsize=PANEL_FONT_SIZE)
+    fig.subplots_adjust(top=0.93, bottom=0.112)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -470,22 +449,9 @@ def save_recovery_panel(bundles, out_path: Path):
                 ax.tick_params(axis="x", labelbottom=False)
             _style_axis(ax)
 
+    _label_panels(axes)
     fig.supxlabel("neuron depth n", y=0.005, fontsize=PANEL_FONT_SIZE)
-    legend_handles = [
-        Line2D([0], [0], color=COLORS["informative"], marker="o", linewidth=2.2, label="informative / recall"),
-        Line2D([0], [0], color=COLORS["features"], marker="D", linewidth=2.2, label="cumulative precision"),
-        Line2D([0], [0], color=COLORS["noise"], marker="s", linewidth=2.2, label="noise features"),
-    ]
-    fig.legend(
-        legend_handles,
-        [handle.get_label() for handle in legend_handles],
-        loc="upper center",
-        bbox_to_anchor=(0.50, 0.965),
-        ncol=3,
-        frameon=False,
-        fontsize=PANEL_FONT_SIZE,
-    )
-    fig.subplots_adjust(top=0.86, bottom=0.10)
+    fig.subplots_adjust(top=0.93, bottom=0.104)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -527,10 +493,9 @@ def save_colon_class_metrics(bundles, out_path):
                 ax.set_title(label)
             if col == 0:
                 ax.set_ylabel(ylabel)
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False)
+    _label_panels(axes)
     fig.supxlabel("maximum neuron depth n", y=0.015)
-    fig.subplots_adjust(top=0.90, bottom=0.10, hspace=0.30, wspace=0.12)
+    fig.subplots_adjust(top=0.93, bottom=0.12, hspace=0.38, wspace=0.12)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
