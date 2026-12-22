@@ -22,27 +22,29 @@
 
 \begin{abstract}
 \textbf{Introduction.}
-Sparse classifiers trained on disjoint variables may still use different measurements of
-the same underlying signal. We asked how often successive classifiers in a complex layer
-reach new sources of signal and how their votes affect prediction.
+Sparse classifiers can use entirely different features yet measure the same underlying signal. We asked
+how the number of voting classifiers affects prediction and whether a vote can improve without drawing
+on new signal sources.
 
 \textbf{Methods.}
-We compared a convex piecewise-linear classifier (CPL) with hinge loss, a support vector
-machine with squared hinge loss and logistic regression. All three used $L_1$ regularization.
-We used a colon cancer microarray dataset (62 samples) and a synthetic dataset (100 samples),
-each with 2,000 features. In ten repetitions of stratified ten-fold cross-validation, we
-calibrated the first classifier to select approximately 5 or 25 features within each training
-fold. Each subsequent classifier used the remaining features. We compared the first classifier
-with a vote of up to three classifiers. On synthetic data, twelve informative variables
-measured three known sources.
+We built complex layers of sparse classifiers (neurons) using a convex piecewise-linear classifier, a
+support vector machine or logistic regression, each with $L_1$ regularization. We used colon cancer
+microarray data (62 samples) and synthetic data (100 samples), each with 2,000 features. We repeated
+stratified ten-fold cross-validation ten times. Within each training fold, we calibrated the first
+neuron to select approximately 5 or 25 features and removed each neuron's selected features before
+fitting the next. In the simulation, 12 informative features measured three known signal sources.
 
 \textbf{Results.}
-Voting with up to three neurons improved mean accuracy in ten of twelve configurations. On synthetic data, CPL targeting five features increased informative-feature recall from 26.3\% to 64.5\%, while source coverage increased in only 2\% of splits. On the colon cancer dataset, layered logistic regression improved balanced accuracy from 76.8\% to 82.1\%.
+Voting with up to three neurons improved mean balanced accuracy over the first neuron in 10 of 12
+configurations. Voting with the full layer did so in only two. On the colon cancer dataset, the
+three-neuron vote raised balanced accuracy from 76.8\% to 82.1\% for logistic regression targeting 25
+features. In the simulation, at the five-feature target, most of the gain for each model came from
+splits in which later neurons covered no additional signal sources.
 
 \textbf{Conclusion.}
-In this simulation, voting improved even when successive classifiers selected further
-measurements of sources already represented. Feature recall, source coverage and predictive
-accuracy captured distinct aspects of the fitted layer.
+Across both benchmarks, a short sequence of neurons improved prediction more often than the full layer.
+The simulation shows why improved prediction alone cannot establish that later neurons uncovered a new
+source of signal.
 \end{abstract}
 
 \begin{document}

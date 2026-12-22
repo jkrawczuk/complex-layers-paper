@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "paper" / "figures"
 
 MODELS = [
-    ("cpl", "cpl"),
-    ("svm", "svm"),
-    ("logreg", "logreg"),
+    ("cpl", "CPL"),
+    ("svm", "SVM"),
+    ("logreg", "LR"),
 ]
 
 def revision_bundles(dataset, target):
@@ -148,10 +148,10 @@ def save_diagnostics_panel(bundles, out_path: Path):
         coverage = _col(rows, "coverage_n")
 
         ax_acc = axes[0, col]
-        vote = _col(rows, "vote_accuracy")
-        vote_std = _col(rows, "vote_accuracy_std")
-        neuron = _col(rows, "neuron_accuracy")
-        neuron_std = _col(rows, "neuron_accuracy_std")
+        vote = _col(rows, "vote_balanced_accuracy")
+        vote_std = _col(rows, "vote_balanced_accuracy_std")
+        neuron = _col(rows, "neuron_balanced_accuracy")
+        neuron_std = _col(rows, "neuron_balanced_accuracy_std")
         vote_lo, vote_hi = _variation(vote, vote_std, low=0.0, high=1.0)
         neuron_lo, neuron_hi = _variation(neuron, neuron_std, low=0.0, high=1.0)
 
@@ -168,8 +168,8 @@ def save_diagnostics_panel(bundles, out_path: Path):
         if weighted:
             wx = _col(weighted, "n_neurons")
             wcov = _col(weighted, "coverage_n")
-            wvote = _col(weighted, "vote_accuracy")
-            wstd = _col(weighted, "vote_accuracy_std")
+            wvote = _col(weighted, "vote_balanced_accuracy")
+            wstd = _col(weighted, "vote_balanced_accuracy_std")
             wlo, whi = _variation(wvote, wstd, low=0.0, high=1.0)
             line_weighted = ax_acc.plot(
                 wx,
@@ -257,7 +257,7 @@ def save_diagnostics_panel(bundles, out_path: Path):
                 accuracy_labels.append("weighted vote")
             diagnostic_handles = [line_loss, line_l1]
             diagnostic_labels = ["training loss", "L1 norm"]
-            ax_acc.set_ylabel("accuracy")
+            ax_acc.set_ylabel("balanced accuracy")
             ax_features.set_ylabel("features")
             ax_splits.set_ylabel("CV splits")
             ax_diag.set_ylabel("scaled value")
@@ -306,10 +306,10 @@ def save_accuracy_panel(bundles, out_path: Path):
 
         x = _col(rows, "n_neurons")
         coverage = _col(rows, "coverage_n")
-        vote = _col(rows, "vote_accuracy")
-        vote_std = _col(rows, "vote_accuracy_std")
-        neuron = _col(rows, "neuron_accuracy")
-        neuron_std = _col(rows, "neuron_accuracy_std")
+        vote = _col(rows, "vote_balanced_accuracy")
+        vote_std = _col(rows, "vote_balanced_accuracy_std")
+        neuron = _col(rows, "neuron_balanced_accuracy")
+        neuron_std = _col(rows, "neuron_balanced_accuracy_std")
 
         vote_lo, vote_hi = _variation(vote, vote_std, low=0.0, high=1.0)
         neuron_lo, neuron_hi = _variation(neuron, neuron_std, low=0.0, high=1.0)
@@ -329,8 +329,8 @@ def save_accuracy_panel(bundles, out_path: Path):
         if weighted:
             wx = _col(weighted, "n_neurons")
             wcov = _col(weighted, "coverage_n")
-            wvote = _col(weighted, "vote_accuracy")
-            wstd = _col(weighted, "vote_accuracy_std")
+            wvote = _col(weighted, "vote_balanced_accuracy")
+            wstd = _col(weighted, "vote_balanced_accuracy_std")
             wlo, whi = _variation(wvote, wstd, low=0.0, high=1.0)
             line_weighted = ax.plot(
                 wx,
@@ -360,7 +360,7 @@ def save_accuracy_panel(bundles, out_path: Path):
             if line_weighted is not None:
                 legend_handles.append(line_weighted)
                 legend_labels.append("weighted vote")
-            ax.set_ylabel("accuracy")
+            ax.set_ylabel("balanced accuracy")
             ax_cov.set_ylabel("available\nCV splits")
 
     fig.supxlabel("neuron depth n", y=0.01, fontsize=PANEL_FONT_SIZE)
@@ -492,8 +492,10 @@ def save_recovery_panel(bundles, out_path: Path):
 
 def save_colon_class_metrics(bundles, out_path):
     """Use up to n neurons in every split, keeping all 100 folds at every depth."""
-    rf_rows = _read_csv(ROOT / "results/revision_baselines/colon_cancer/results.csv")
-    rf = next(row for row in rf_rows if row["model"] == "random_forest")
+    baselines = _read_csv(ROOT / "results/revision_baselines/colon_cancer/results.csv")
+    rf = next(row for row in baselines if row["model"] == "random_forest")
+    lr_name = f"lr_l1_{bundles['logreg'].name}"
+    lr = next(row for row in baselines if row["model"] == lr_name)
     metrics = [("balanced_accuracy", "balanced accuracy"),
                ("sensitivity", "tumor sensitivity"), ("specificity", "normal specificity")]
     fig, axes = plt.subplots(3, 3, figsize=(17.8, 9.0), dpi=180, sharey="row")
@@ -514,7 +516,9 @@ def save_colon_class_metrics(bundles, out_path):
             lo, hi = _variation(mean, std, low=0, high=1)
             ax.plot(x, mean, marker="o", color=COLORS["vote"], label="uniform vote (up to n)")
             ax.fill_between(x, lo, hi, color=COLORS["vote"], alpha=0.1)
-            ax.axhline(rf[key], linestyle="--", color="#777777", label="random forest")
+            ax.axhline(rf[key], linestyle="--", color="#565656", linewidth=1.7, label="random forest")
+            ax.axhline(lr[key], linestyle=":", color="#d55e00", linewidth=2.4,
+                       dash_capstyle="round", label="unlayered LR")
             ax.set_ylim(0, 1.05)
             ax.set_yticks([0, 0.5, 1])
             _sparse_xticks(ax, x)
@@ -524,7 +528,7 @@ def save_colon_class_metrics(bundles, out_path):
             if col == 0:
                 ax.set_ylabel(ylabel)
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False)
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False)
     fig.supxlabel("maximum neuron depth n", y=0.015)
     fig.subplots_adjust(top=0.90, bottom=0.10, hspace=0.30, wspace=0.12)
     fig.savefig(out_path, bbox_inches="tight")

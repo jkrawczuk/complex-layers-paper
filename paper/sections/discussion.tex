@@ -9,33 +9,33 @@ the base learner, the feature-count regime, and the number of cross-validation s
 could actually be fitted.
 
 The real-data benchmark showed only small predictive gains from increasing depth.
-For low-feature \texttt{cpl}, greater tumor sensitivity came at the expense of normal-tissue
-specificity. For high-feature \texttt{logreg}, the vote improved both. We cannot assign these
+For low-feature CPL, greater tumor sensitivity came at the expense of normal-tissue
+specificity. For high-feature LR, the vote improved both. We cannot assign these
 changes to particular biological sources using the available labels.
 This supports the view that sequential feature removal can expose additional predictive structure for some
-learners, but it does not support a general expectation that deeper voting will improve accuracy.
+learners, but it does not support a general expectation that deeper voting will improve balanced accuracy.
 The high-feature regime also showed that wider first neurons do not necessarily shorten the constructible
 sequence: weaker effective regularization can still allow later nonzero neurons to be fitted in many splits.
 
 On the colon cancer benchmark, five of the six three-neuron configurations achieved higher mean
 balanced accuracy than both unlayered logistic regression settings and the random forest
 (Tables~\ref{tab:colon_summary} and~\ref{tab:baselines}). When the complete layer was used, only
-high-feature \texttt{logreg} retained this advantage. The comparison thus depended on the depth
+high-feature LR retained this advantage. The comparison thus depended on the depth
 of the layer. Given the small sample size, we interpret these differences descriptively.
 
 The synthetic benchmark explains this behavior more directly because the informative features are known.
 High-feature settings recovered more of the planted signal, but often with low feature precision because many
 noise features were selected at the same time.
 Low-feature settings were more selective.
-In particular, low-feature \texttt{cpl} retained relatively high cumulative precision while increasing recall
-over the first few neurons, whereas low-feature \texttt{svm} reached similar recall with a larger loss of
+In particular, low-feature CPL retained relatively high cumulative precision while increasing recall
+over the first few neurons, whereas low-feature SVM reached similar recall with a larger loss of
 precision.
-This separates two questions that are conflated by accuracy alone: whether later neurons improve prediction, and
+This separates two questions that are conflated by BA alone: whether later neurons improve prediction, and
 whether they recover additional informative variables or mainly add noise.
 
 \begin{samepage}
 The synthetic benchmark lets us distinguish two kinds of informative features. For low-feature
-\texttt{cpl}, 456 of 458 additional informative selections measured sources already represented
+CPL, 456 of 458 additional informative selections measured sources already represented
 by the first neuron. The repeatable classification functions studied by \citet{bobrowski2021}
 can therefore arise when successive classifiers have access to different measurements of the
 same underlying variables.
@@ -54,11 +54,11 @@ same training observations.
 
 In the synthetic generator, measurements of the same source have independent measurement errors.
 A second measurement could therefore provide useful information even if its source was already
-represented. The gain for low-feature \texttt{cpl} is consistent with this possibility. Our partition assigns
-changes in accuracy to splits, however, and cannot identify which variable corrected an error.
+represented. The gain for low-feature CPL is consistent with this possibility. Our partition assigns
+changes in BA to splits, however, and cannot identify which variable corrected an error.
 Noise selection, coefficient changes and the agreement of the individual classifiers also affect
 the vote. Conversely, representing the weakest source adds little evidence about how much weight
-a classifier assigns to it. The small decline for high-feature \texttt{logreg} illustrates the limits of counting
+a classifier assigns to it. The small decline for high-feature LR illustrates the limits of counting
 represented sources as a measure of predictive value.
 
 Training-based weighted voting changed the conclusions little.
@@ -67,9 +67,9 @@ successive sparse fits and the changing feature pool, not from the particular vo
 This is useful practically: the complex-layer protocol can be interpreted primarily through neuron depth,
 selected-feature behavior, and available-split counts, without relying on a delicate choice of voting weights.
 
-Reporting feature-recovery and depth diagnostics alongside accuracy is consistent with the broader
+Reporting feature-recovery and depth diagnostics alongside BA is consistent with the broader
 feature-selection literature arguing that selected-feature behavior should be evaluated explicitly
-\citep{saeys2007review,nogueira2018stability,lukaszuk2024importance,cattelani2024benchmarking}.
+\citep{saeys2007review,nogueira2018stability,cattelani2024benchmarking}.
 
 Key limitations remain.
 \begin{itemize}[noitemsep]

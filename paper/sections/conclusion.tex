@@ -2,21 +2,21 @@
 
 We provide a reproducible comparative protocol for layered sparse linear classifiers on a real microarray
 benchmark and a synthetic benchmark with known signal structure. Under repeated cross-validation,
-voting with up to three sparse neurons improved mean accuracy over the first neuron in ten of
+voting with up to three sparse neurons improved mean balanced accuracy over the first neuron in ten of
 twelve configurations, while voting with the complete fitted layer improved it in two.
 The benefits of sequential feature removal and voting depend on the depth of the layer.
 
 The implemented model type is deliberately sparse and linear. This choice is justified by the small-sample,
 high-dimensional setting: sparse formal neurons keep the selected feature sets inspectable, while the
 complex-layer construction makes it possible to study whether successive sparse neurons expose complementary
-signal after earlier selected features are removed. The comparison with sparse \texttt{svm} and
-\texttt{logreg} baselines shows that this behavior depends on the loss function and the induced feature-count
+signal after earlier selected features are removed. The comparison with sparse SVM and
+LR baselines shows that this behavior depends on the loss function and the induced feature-count
 regime, not only on the voting mechanism.
 
 Successive sparse neurons can select disjoint variables while repeatedly measuring the same latent
-sources. On the synthetic benchmark, most of the early accuracy gain at target width five occurred
+sources. On the synthetic benchmark, most of the early gain in BA at target width five occurred
 in splits where the set of represented sources stayed fixed for each of the three learners.
-At target width 25, broader coverage sometimes coincided with lower accuracy.
+At target width 25, broader coverage sometimes coincided with lower BA.
 
 The main limitations are the small size of the real microarray benchmark and the controlled but
 necessarily simplified synthetic data-generation process. Future work should repeat the protocol on

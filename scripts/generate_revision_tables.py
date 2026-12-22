@@ -61,7 +61,7 @@ def source_summary(bundle, folds, groups):
         extra = [block[j] for j in added if j in block]
         new_blocks = set(extra) - represented
         same = sum(k in represented for k in extra)
-        change = float(fold[end]["vote_accuracy"]) - float(fold[1]["vote_accuracy"])
+        change = float(fold[end]["vote_balanced_accuracy"]) - float(fold[1]["vote_balanced_accuracy"])
         totals.append((len(represented), len(represented) + len(new_blocks),
                        same, len(extra) - same, len(added) - len(extra),
                        bool(new_blocks), change if not new_blocks else 0, change))
@@ -115,8 +115,8 @@ def main():
             # Each synthetic test fold is balanced, so the two metrics coincide.
             assert all(row[2:5] == row[5:8] for row in predictive)
             write_table(f"{dataset}_prediction.tex", "lrrrrr",
-                        ["Model", "Target", "Acc. 1", "Acc. 3", "Acc. full", "Cov. 3"],
-                        [row[:5] + row[-1:] for row in predictive])
+                        ["Model", "Target", "BA 1", "BA 3", "BA full", "Cov. 3"],
+                        [row[:2] + row[5:] for row in predictive])
         else:
             write_table(f"{dataset}_prediction.tex", "lrrrrrrrr",
                         ["Model", "Target", "Acc. 1", "Acc. 3", "Acc. full",

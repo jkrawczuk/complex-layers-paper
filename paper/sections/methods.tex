@@ -68,14 +68,13 @@ held-out test labels were not used during training or feature selection.
 
 \subsection*{Model family}
 The core model is a complex-layer classifier that sequentially trains sparse formal neurons and removes selected
-features after each neuron. This construction follows the Complex Layers of Formal Neurons line of work
-\cite{bobrowski2021,bobrowski2022}. For analysis, we treat neuron depth $n$ as a model dimension in its own
+features after each neuron. This construction follows \citet{bobrowski2022}. For analysis, we treat neuron depth $n$ as a model dimension in its own
 right. For each depth, we inspect both the prediction of the $n$-th neuron itself and the cumulative prediction
 obtained by majority voting over the first $n$ neurons.
 
-The label \texttt{cpl} refers to the convex piecewise-linear base learner used in this study, which combines hinge loss with L1 regularization. It is evaluated
-inside the same complex-layer protocol as two standard sparse linear baselines: \texttt{svm}, a squared-hinge
-linear SVM, and \texttt{logreg}, an L1-regularized logistic-regression learner.
+The convex piecewise-linear base learner (CPL) used in this study combines hinge loss with L1
+regularization. It is evaluated inside the same complex-layer protocol as two standard sparse linear
+baselines, a linear SVM with squared hinge loss and L1-regularized LR.
 The use of L1-type regularization is motivated by its long-standing role in sparse estimation and feature
 selection for high-dimensional problems \cite{tibshirani1996lasso,ng2004l1l2}. For logistic regression, the
 computational perspective is closely related to regularization-path methods such as \texttt{glmnet}
@@ -83,7 +82,7 @@ computational perspective is closely related to regularization-path methods such
 \texttt{LIBLINEAR} \cite{fan2008liblinear}.
 These techniques were selected because they share the same sparse linear model class and therefore allow a
 controlled comparison of neuron depth across three L1-regularized linear learners: LP-based hinge loss for
-\texttt{cpl}, squared hinge loss for \texttt{svm}, and logistic loss for \texttt{logreg}.
+CPL, squared hinge loss for SVM, and logistic loss for LR.
 
 For binary labels $y_i \in \{-1,+1\}$ and linear score $f(x_i)=w^\top x_i + b$, let $N$ be the number of
 training samples in the current fold, $p$ the number of currently available features, and
@@ -91,15 +90,15 @@ $\lVert w\rVert_1=\sum_{j=1}^{p}|w_j|$. With larger $C$ corresponding to weaker 
 fitted neurons minimize:
 \[
 \begin{aligned}
-\texttt{cpl}:&\quad \min_{w,b}\ \lVert w\rVert_1
+\mathrm{CPL}:&\quad \min_{w,b}\ \lVert w\rVert_1
     + C\,\frac{1}{N}\sum_{i=1}^{N}\max\!\left(0,\,1-y_i f(x_i)\right),\\
-\texttt{svm}:&\quad \min_{w,b}\ \lVert w\rVert_1
+\mathrm{SVM}:&\quad \min_{w,b}\ \lVert w\rVert_1
     + C\,\frac{1}{N}\sum_{i=1}^{N}\max\!\left(0,\,1-y_i f(x_i)\right)^2,\\
-\texttt{logreg}:&\quad \min_{w,b}\ \lVert w\rVert_1
+\mathrm{LR}:&\quad \min_{w,b}\ \lVert w\rVert_1
     + C\,\frac{1}{N}\sum_{i=1}^{N}\log\!\left(1+\exp(-y_i f(x_i))\right).
 \end{aligned}
 \]
-For \texttt{cpl}, both the hinge-loss term and the L1 term are piecewise linear, so the sparse neuron can be
+For CPL, both the hinge-loss term and the L1 term are piecewise linear, so the sparse neuron can be
 trained as a linear programming problem. In the diagnostic plots below, ``training loss'' denotes the empirical
 loss term in these objectives, while ``L1 norm'' denotes $\lVert w\rVert_1$.
 
@@ -191,12 +190,13 @@ If all $q_j$ are zero, uniform weights are used. The chance-level offset of 0.5 
 above-chance balanced accuracy contribute zero weight. Because all weights are computed on the training fold,
 this procedure does not use held-out labels.
 
-Balanced accuracy (BA) is the mean of sensitivity and specificity. Sensitivity measures recall of
+Our main measure on both datasets is balanced accuracy (BA), the mean of sensitivity and
+specificity. It gives equal weight to tumor and normal tissue despite their unequal sample counts. Sensitivity measures recall of
 tumor or synthetic positive samples and specificity measures recall of normal or synthetic negative
 samples.
 
-We compare the layers with ordinary L1-regularized logistic regression (LR) and a random forest on
-the same splits. The first \texttt{logreg} neuron at each target width provides the corresponding
+We compare the layers with unlayered L1-regularized LR and a random forest on
+the same splits. The first LR neuron at each target width provides the corresponding
 unlayered LR prediction. The random forest uses all features, 500 bootstrap trees, square-root
 feature sampling, balanced class weights, unrestricted depth and seed 42.
 
@@ -207,7 +207,7 @@ and the vote of the complete layer. The same rule applies to cumulative feature 
 
 The diagnostic and feature-recovery curves at depth $n$ summarize only the splits in which that
 depth was actually available. We therefore report the number of available CV splits supporting each
-depth. A higher mean accuracy at a later depth can partly reflect the subset of splits in which
+depth. A higher mean BA at a later depth can partly reflect the subset of splits in which
 that later neuron could be built. Shaded bands show one sample standard deviation above and below
 the mean across contributing splits, clipped to valid ranges.
 
@@ -230,7 +230,7 @@ $S_{s3}\setminus S_{s1}$ into measurements of sources in $H_{s1}$, measurements 
 sources and noise. Multiple measurements of a newly represented source count separately
 in the second category.
 
-For held-out accuracy $A_{sn}$ let $d_s=A_{s3}-A_{s1}$. With $M=100$ splits we report
+For held-out balanced accuracy $A_{sn}$ let $d_s=A_{s3}-A_{s1}$. With $M=100$ splits we report
 \[
 \Delta=\frac{100}{M}\sum_s d_s,\qquad
 \Delta_0=\frac{100}{M}\sum_{s:H_{s3}=H_{s1}} d_s .

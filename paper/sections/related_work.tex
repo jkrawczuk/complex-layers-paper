@@ -25,7 +25,7 @@ extend the same sequence by one or more classifiers.
 
 \subsection*{What does an additional selected variable represent?}
 Selection stability concerns the reproducibility of selected features across samples
-\citep{nogueira2018stability,lukaszuk2024importance}. \citet{cattelani2024benchmarking} evaluated
+\citep{nogueira2018stability}. \citet{cattelani2024benchmarking} evaluated
 gene signatures on cancer transcriptomic datasets using size, stability and diversity alongside
 predictive performance. In a related analysis of correlated proxies, \citet{faletto2022cluster}
 showed how selection can alternate among measurements of a common latent variable and proposed
@@ -33,6 +33,6 @@ assessing stability at the cluster level.
 
 Our analysis follows a single fitted sequence within each training fold. We use the known synthetic
 groups only after fitting to identify which additions revisit a source and which extend source
-coverage. We then partition the observed change in held-out accuracy according to whether the set of
+coverage. We then partition the observed change in held-out balanced accuracy according to whether the set of
 represented sources grew. This connects the composition of the selected sets to the behavior of
 the vote while keeping the fitting rule independent of the known groups.

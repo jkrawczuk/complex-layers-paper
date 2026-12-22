@@ -157,7 +157,7 @@ MPLBACKEND=Agg poetry run python scripts/generate_paper_panel_figures.py
 ```
 
 The source coverage table uses `selected_features.csv`, per-split metrics and the informative
-groups in `data/synthetic_signal.metadata.json`. Its two accuracy columns use the same denominator
+groups in `data/synthetic_signal.metadata.json`. Its two balanced accuracy columns use the same denominator
 of 100 splits. The first counts the contribution from splits with unchanged source coverage.
 The second reports the total change from the first neuron to the vote of up to three neurons.
 

@@ -24,6 +24,13 @@ results/
 zenodo-artifacts/
 notes/
 
+# Local submission bundles and reviewer correspondence
+/peerj-submission/
+PeerJ-*-R*.zip
+PeerJ-*-R*/
+response-to-reviewers.md
+*-R*-response.md
+
 # LaTeX auxiliary files
 *.aux
 *.bbl

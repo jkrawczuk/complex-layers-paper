@@ -149,10 +149,7 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
             return (loss, l1_norm)
 
         if self.base_model == "svm":
-            scores = np.asarray(base_clf.decision_function(X_sub)).reshape(-1)
-            y_pm = np.where(y_enc == 1, 1, -1)
-            loss = float(hinge_loss(y_pm, scores, labels=[-1, 1]))
-            return (loss, l1_norm)
+            return self._compute_common_objective_tuple(base_clf, X_sub, y_enc, coef)
 
         return None
 
@@ -167,7 +164,11 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
 
         scores = np.asarray(base_clf.decision_function(X_sub)).reshape(-1)
         y_pm = np.where(y_enc == 1, 1, -1)
-        loss = float(hinge_loss(y_pm, scores, labels=[-1, 1]))
+        if self.base_model == "svm":
+            hinge = np.maximum(0.0, 1.0 - y_pm * scores)
+            loss = float(np.mean(np.square(hinge)))
+        else:
+            loss = float(hinge_loss(y_pm, scores, labels=[-1, 1]))
         return (loss, l1_norm)
 
     # ---------- fit ----------
