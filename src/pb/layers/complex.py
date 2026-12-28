@@ -49,32 +49,33 @@ class _CPLLPWrapper:
 
 class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
     """
-    Klasyfikator 'complex layer':
-    - kolejne neurony liniowe (L1-logreg albo L1-SVM albo CPL),
-    - każdy neuron trenowany na aktualnym zbiorze cech,
-    - po treningu neuronu usuwamy z puli cechy z niezerowymi wagami,
-    - na końcu: głosowanie większościowe neuronów (vote)
+    Complex layer classifier with sequentially fitted sparse linear neurons.
 
-    Parametry
-    ---------
+    Each neuron trains on the remaining features. Features with nonzero
+    coefficients are removed from the pool before fitting the next neuron.
+    The fitted neurons predict by majority vote.
+
+    Parameters
+    ----------
     n_neurons : int
-        Maksymalna liczba neuronów (L).
+        Maximum number of neurons (L).
     base_model : {"logreg", "svm", "cpl"}
-        "logreg" -> LogisticRegression z L1,
-        "svm"    -> LinearSVC z L1,
+        "logreg" -> SparseLogisticRegression with L1 regularization,
+                    feature generation and an unpenalized intercept.
+        "svm"    -> LinearSVC with L1 regularization.
         "cpl"    -> convex piecewise-linear neuron solved by LP.
     C : float
-        Parametr regularyzacji C dla neuronów.
+        Regularization parameter shared by all neurons.
     class_weight_mode : {"balanced", "uniform"}
-        Tryb ważenia próbek dla wszystkich modeli bazowych.
+        Sample weighting scheme for all base models.
     max_iter : int
-        Maksymalna liczba iteracji.
+        Maximum number of iterations.
     random_state : Optional[int]
-        Ziarno RNG.
+        Random seed.
     zero_threshold : float
-        Próg, poniżej którego współczynnik traktujemy jako 0.
+        Treat coefficients with absolute values at or below this threshold as zero.
     verbose : int
-        0 – cisza; >0 – wypisuje info w trakcie fit.
+        Set to 0 for silent operation or a positive value to print training progress.
     """
 
     def __init__(
@@ -97,7 +98,7 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
         self.zero_threshold = zero_threshold
         self.verbose = verbose
 
-    # ---------- konstrukcja bazowego neuronu ----------
+    # ---------- base neuron construction ----------
 
     def _make_base_estimator(self, n_samples: Optional[int] = None):
         if self.base_model == "logreg":
@@ -177,32 +178,32 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
         X, y = check_X_y(X, y, accept_sparse="csr")
         self.n_features_in_ = X.shape[1]
 
-        # kodowanie etykiet na 0..K-1
+        # Encode class labels as integers from 0 to K-1.
         self._label_encoder = LabelEncoder().fit(y)
         y_enc = self._label_encoder.transform(y)
         self.classes_ = self._label_encoder.classes_
         self.n_classes_ = len(self.classes_)
 
         if self.n_classes_ > 2:
-            raise ValueError("ComplexL1NeuronsClassifier wspiera tylko klasyfikację binarną.")
+            raise ValueError("ComplexL1NeuronsClassifier supports only binary classification.")
 
         remaining_features = np.arange(self.n_features_in_, dtype=int)
 
         self.neurons_: List = []
-        self._input_feature_groups_: List[np.ndarray] = []   # cechy, na których neuron był trenowany
-        self.feature_groups_: List[np.ndarray] = []          # cechy z niezerowymi wagami (dla interpretacji)
+        self._input_feature_groups_: List[np.ndarray] = []   # Training features for each neuron
+        self.feature_groups_: List[np.ndarray] = []          # Features with nonzero weights for interpretation
 
         for i in range(self.n_neurons):
             if remaining_features.size == 0:
                 if self.verbose:
-                    print(f"[ComplexL1] Brak pozostałych cech, zatrzymuję się na neuronie {i}.")
+                    print(f"[ComplexL1] No features remain. Stopping after neuron {i}.")
                 break
 
             if self.verbose:
-                print(f"[ComplexL1] Trening neuronu {i+1}/{self.n_neurons} na "
-                      f"{remaining_features.size} cechach.")
+                print(f"[ComplexL1] Training neuron {i+1}/{self.n_neurons} "
+                      f"(available features: {remaining_features.size}).")
 
-            # cechy wejściowe tego neuronu (to, co on realnie widzi)
+            # Record the features available to this neuron before selection.
             input_features = remaining_features.copy()
             base_clf = self._make_base_estimator(n_samples=X.shape[0])
 
@@ -229,27 +230,27 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
 
             if not np.any(used_mask):
                 if self.verbose:
-                    print(f"[ComplexL1] Neuron {i+1} nie wybrał żadnej cechy, przerywam.")
+                    print(f"[ComplexL1] Neuron {i+1} selected no features. Stopping.")
                 break
 
             selected_features = input_features[used_mask]
 
             if self.verbose:
-                print(f"[ComplexL1] Neuron {i+1} wybrał {selected_features.size} cech.")
+                print(f"[ComplexL1] Neuron {i+1} selected features: {selected_features.size}.")
 
             self.neurons_.append(base_clf)
             self._input_feature_groups_.append(input_features)
             self.feature_groups_.append(selected_features)
 
-            # usuwamy wybrane cechy z puli dla kolejnych neuronów
+            # Remove selected features from the pool for subsequent neurons.
             remaining_features = remaining_features[~used_mask]
 
         self.n_neurons_ = len(self.neurons_)
         if self.n_neurons_ == 0:
-            raise RuntimeError("Żaden neuron nie został zbudowany – spróbuj zmienić C "
-                               "albo preprocessing danych.")
+            raise RuntimeError("No neurons were fitted. Try adjusting C "
+                               "or changing the data preprocessing.")
 
-        # Ustawiamy flagę fitted przed obliczeniem wyjść do meta-klasyfikatora
+        # Mark the classifier as fitted before computing neuron outputs.
         self.is_fitted_ = True
 
         return self
@@ -259,8 +260,8 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
     def _check_is_fitted(self):
         if not hasattr(self, "is_fitted_") or not self.is_fitted_:
             raise NotFittedError(
-                "ComplexL1NeuronsClassifier nie został jeszcze wytrenowany. "
-                "Najpierw wywołaj .fit(X, y)."
+                "ComplexL1NeuronsClassifier has not been fitted yet. "
+                "Call .fit(X, y) first."
             )
 
     def _vote_counts(self, X):
@@ -273,7 +274,7 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
     def _vote_matrix(self, X):
         X = check_array(X, accept_sparse="csr")
         if not hasattr(self, "n_neurons_") or self.n_neurons_ == 0:
-            raise RuntimeError("Brak wytrenowanych neuronów do głosowania.")
+            raise RuntimeError("No fitted neurons are available for voting.")
 
         all_preds = []
         for clf, input_idx in zip(self.neurons_, self._input_feature_groups_):
@@ -283,7 +284,7 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
 
         return np.hstack(all_preds).astype(int)   # [n_samples, n_neurons_]
 
-    # ---------- API sklearn ----------
+    # ---------- scikit-learn API ----------
 
     def predict(self, X):
         self._check_is_fitted()
@@ -292,15 +293,15 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         """
-        Zwraca rozkład prawdopodobieństw znormalizowany z liczby głosów.
-        (to nie jest „czyste” LR-proba, tylko prosta agregacja vote)
+        Return each class's share of the votes for each sample.
+        Each neuron contributes one vote, including logistic regression neurons.
         """
         self._check_is_fitted()
         counts = self._vote_counts(X)
         return counts / counts.sum(axis=1, keepdims=True)
 
     def decision_function(self, X):
-        raise AttributeError("decision_function nie jest dostępne dla głosowania (vote).")
+        raise AttributeError("decision_function is unavailable for majority voting.")
 
     def vote_matrix(self, X):
         self._check_is_fitted()
@@ -313,26 +314,26 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
             raise ValueError("P must be a 2D vote matrix.")
         return self._predict_from_votes(P, n_neurons)
 
-    # ---------- gettery ----------
+    # ---------- getters ----------
 
     def get_feature_groups(self) -> List[np.ndarray]:
         """
-        Zwraca listę wektorów indeksów cech (w oryginalnym X),
-        które dany neuron faktycznie wykorzystuje (niezerowe wagi).
+        Return the original column indices in X of the features each neuron
+        selected based on its nonzero weights.
         """
         self._check_is_fitted()
         return self.feature_groups_
 
     def get_input_feature_groups(self) -> List[np.ndarray]:
         """
-        Zwraca listę wektorów indeksów cech, na których dany neuron był trenowany
-        (czyli "pula dostępnych cech" na jego etapie).
+        Return the feature indices available to each neuron during training,
+        expressed as column indices in the original X.
         """
         self._check_is_fitted()
         return self._input_feature_groups_
 
     def get_neurons(self) -> List:
-        """Zwraca listę wytrenowanych bazowych klasyfikatorów (neuronów)."""
+        """Return the list of fitted base classifiers (neurons)."""
         self._check_is_fitted()
         return self.neurons_
 
@@ -349,7 +350,7 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
         tie_mask = (counts == max_counts).sum(axis=1) > 1
 
         y_enc = np.argmax(counts, axis=1).astype(int)
-        # Remis rozstrzygamy na korzyść pierwszego neuronu (największa pula cech).
+        # Break ties in favor of the first neuron, which had the largest feature pool.
         if np.any(tie_mask):
             y_enc[tie_mask] = Pn[tie_mask, 0]
 
@@ -366,8 +367,8 @@ class ComplexL1NeuronsClassifier(BaseEstimator, ClassifierMixin):
 
 class ComplexL1OvRClassifier(BaseEstimator, ClassifierMixin):
     """
-    One-vs-Rest wrapper wokół ComplexL1NeuronsClassifier.
-    Dla K klas uczy K binarnych complex layers: (klasa k) vs (reszta).
+    One-vs-rest wrapper for ComplexL1NeuronsClassifier.
+    For K classes, fit K binary complex layers, each separating one class from the rest.
     """
 
     def __init__(
@@ -391,7 +392,7 @@ class ComplexL1OvRClassifier(BaseEstimator, ClassifierMixin):
         self.verbose = verbose
 
     def _make_base_complex(self):
-        # zakładamy, że ComplexL1NeuronsClassifier jest zdefiniowany
+        # Use ComplexL1NeuronsClassifier for each binary classification task.
         return ComplexL1NeuronsClassifier(
             n_neurons=self.n_neurons,
             base_model=self.base_model,
@@ -412,10 +413,10 @@ class ComplexL1OvRClassifier(BaseEstimator, ClassifierMixin):
 
         for c in self.classes_:
             if self.verbose:
-                print(f"[OvR] Trening complex layer dla klasy {c} vs reszta")
+                print(f"[OvR] Training a complex layer for class {c} against the rest.")
             y_bin = (y == c).astype(int)
             est = self._make_base_complex()
-            est.fit(X, y_bin)   # tu complex layer rozwiązuje problem binarny
+            est.fit(X, y_bin)   # Fit the complex layer to the binary labels.
             self.estimators_.append(est)
 
         self.is_fitted_ = True
@@ -424,13 +425,13 @@ class ComplexL1OvRClassifier(BaseEstimator, ClassifierMixin):
     def _check_is_fitted(self):
         if not hasattr(self, "is_fitted_") or not self.is_fitted_:
             raise NotFittedError(
-                "ComplexL1OvRClassifier nie został jeszcze wytrenowany. "
-                "Najpierw wywołaj .fit(X, y)."
+                "ComplexL1OvRClassifier has not been fitted yet. "
+                "Call .fit(X, y) first."
             )
 
     def decision_function(self, X):
         """
-        Zwraca macierz [n_samples, n_classes_] ze score'ami dla każdej klasy (OvR).
+        Return a matrix of one-vs-rest scores with shape (n_samples, n_classes_).
         """
         self._check_is_fitted()
         X = check_array(X, accept_sparse="csr")
@@ -443,11 +444,11 @@ class ComplexL1OvRClassifier(BaseEstimator, ClassifierMixin):
             elif hasattr(est, "predict_proba"):
                 proba = est.predict_proba(X)
                 if proba.shape[1] == 2:
-                    s = proba[:, 1]          # prawd. klasy „1” (positive)
+                    s = proba[:, 1]          # Probability of the positive class (1)
                 else:
                     s = np.max(proba, axis=1)
             else:
-                s = est.predict(X)           # fallback: etykiety 0/1 jako score
+                s = est.predict(X)           # Fall back to binary labels as scores.
 
             scores.append(s.reshape(-1, 1))
 
@@ -460,11 +461,11 @@ class ComplexL1OvRClassifier(BaseEstimator, ClassifierMixin):
 
     def predict_proba(self, X):
         """
-        Zamienia score'y OvR na rozkład prawdopodobieństw przez softmax.
-        (to nie jest „czyste” LR-proba, ale sensowne porównywalne skale).
+        Apply softmax to the one-vs-rest scores to obtain a probability
+        distribution over classes for each sample.
         """
         scores = self.decision_function(X)
-        scores = scores - scores.max(axis=1, keepdims=True)  # stabilizacja numeryczna
+        scores = scores - scores.max(axis=1, keepdims=True)  # Improve numerical stability.
         exp_scores = np.exp(scores)
         proba = exp_scores / exp_scores.sum(axis=1, keepdims=True)
         return proba
