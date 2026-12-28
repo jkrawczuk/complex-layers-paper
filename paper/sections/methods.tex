@@ -84,23 +84,22 @@ These techniques were selected because they share the same sparse linear model c
 controlled comparison of neuron depth across three L1-regularized linear learners: LP-based hinge loss for
 CPL, squared hinge loss for SVM, and logistic loss for LR.
 
-For binary labels $y_i \in \{-1,+1\}$ and linear score $f(x_i)=w^\top x_i + b$, let $N$ be the number of
-training samples in the current fold, $p$ the number of currently available features, and
-$\lVert w\rVert_1=\sum_{j=1}^{p}|w_j|$. With larger $C$ corresponding to weaker effective regularization, the
-fitted neurons minimize:
+For $N$ training samples with labels $y_i\in\{-1,+1\}$ and $p$ available features, let $f(x_i)=w^\top x_i+b$
+and $\lVert w\rVert_1=\sum_{j=1}^{p}|w_j|$. Set $\alpha_i=1/(2N_{y_i})$, where $N_{y_i}$ counts training samples in class $y_i$.
+Larger $C$ implies weaker regularization. The fitted neurons minimize:
 \[
 \begin{aligned}
 \mathrm{CPL}:&\quad \min_{w,b}\ \lVert w\rVert_1
-    + C\,\frac{1}{N}\sum_{i=1}^{N}\max\!\left(0,\,1-y_i f(x_i)\right),\\
+    + C\sum_{i=1}^{N}\alpha_i\max\!\left(0,\,1-y_i f(x_i)\right),\\
 \mathrm{SVM}:&\quad \min_{w,b}\ \lVert w\rVert_1
-    + C\,\frac{1}{N}\sum_{i=1}^{N}\max\!\left(0,\,1-y_i f(x_i)\right)^2,\\
+    + C\sum_{i=1}^{N}\alpha_i\max\!\left(0,\,1-y_i f(x_i)\right)^2+|b|,\\
 \mathrm{LR}:&\quad \min_{w,b}\ \lVert w\rVert_1
-    + C\,\frac{1}{N}\sum_{i=1}^{N}\log\!\left(1+\exp(-y_i f(x_i))\right).
+    + C\sum_{i=1}^{N}\alpha_i\log\!\left(1+\exp(-y_i f(x_i))\right).
 \end{aligned}
 \]
 For CPL, both the hinge-loss term and the L1 term are piecewise linear, so the sparse neuron can be
-trained as a linear programming problem. In the diagnostic plots below, ``training loss'' denotes the empirical
-loss term in these objectives, while ``L1 norm'' denotes $\lVert w\rVert_1$.
+trained as a linear programming problem. The diagnostic plots show the unweighted mean training
+loss and the coefficient norm $\lVert w\rVert_1$, excluding the intercept.
 
 \subsection*{Regularization calibration}
 Because the three base learners use different optimization schemes and induce sparsity at different rates,

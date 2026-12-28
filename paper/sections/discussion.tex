@@ -56,16 +56,16 @@ In the synthetic generator, measurements of the same source have independent mea
 A second measurement could therefore provide useful information even if its source was already
 represented. The gain for low-feature CPL is consistent with this possibility. Our partition assigns
 changes in BA to splits, however, and cannot identify which variable corrected an error.
+Each group's contribution to the overall change in balanced accuracy reflects both its frequency
+and its mean change across splits.
 Noise selection, coefficient changes and the agreement of the individual classifiers also affect
 the vote. Conversely, representing the weakest source adds little evidence about how much weight
 a classifier assigns to it. The small decline for high-feature LR illustrates the limits of counting
 represented sources as a measure of predictive value.
 
-Training-based weighted voting changed the conclusions little.
-The weighted and uniform vote trajectories were usually close, indicating that the main effect came from the
-successive sparse fits and the changing feature pool, not from the particular vote-weighting scheme.
-This is useful practically: the complex-layer protocol can be interpreted primarily through neuron depth,
-selected-feature behavior, and available-split counts, without relying on a delicate choice of voting weights.
+Weighting left mean balanced accuracy unchanged for votes of up to three neurons.
+For the full layer, it improved mean balanced accuracy over uniform voting in 11 of 12 configurations,
+yet only two weighted full-layer votes outperformed the first neuron.
 
 Reporting feature-recovery and depth diagnostics alongside BA is consistent with the broader
 feature-selection literature arguing that selected-feature behavior should be evaluated explicitly
