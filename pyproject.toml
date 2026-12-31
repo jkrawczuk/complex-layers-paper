@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "complex-layers-paper"
-version = "0.1.0"
+version = "1.3.0"
 description = "Complex Layers experiments for high-dimensional sparse classification"
 authors = ["Jerzy Krawczuk <j.krawczuk@pb.edu.pl>", "Leon Bobrowski"]
 readme = "README.md"
@@ -11,6 +11,7 @@ packages = [{ include = "pb", from = "src" }]
 python = "^3.13"
 pandas = "^2.3.3"
 matplotlib = "^3.10.7"
+reportlab = "4.4.9"
 scikit-learn = "^1.7.1"
 numpy = "^2.4.2"
 tqdm = "^4.67.1"

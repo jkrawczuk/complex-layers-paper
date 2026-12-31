@@ -4,12 +4,10 @@
 
 Figure 1 uses the vector diagram `workflow.pdf`. Its example shows three neurons selecting five features each from an initial pool of 20.
 
-To regenerate the diagram, install ReportLab in your Python environment and run the
-script from the repository root.
+After `poetry install`, run the script from the repository root to regenerate the diagram.
 
 ```bash
-python -m pip install reportlab==4.4.9
-python scripts/generate_workflow_figure.py
+poetry run python scripts/generate_workflow_figure.py
 ```
 
 The script writes `paper/figures/workflow.pdf`. Use `--output /path/to/figure.pdf`
@@ -18,9 +16,9 @@ to save a separate copy. By default, it reads fonts from the macOS directory
 a directory containing `Arial.ttf`, `Arial Bold.ttf`, `Times New Roman.ttf`,
 `Times New Roman Italic.ttf` and `Arial Unicode.ttf`.
 
-## Figures 2 to 9
+## Figures 2–5 and A1–A4
 
-Figures 2 to 9 are generated as separate PNG files. Each panel is labelled alphabetically
+Figures 2–5 and A1–A4 are generated as separate PNG files. Each panel is labelled alphabetically
 from left to right, one row at a time. The manuscript captions explain the line styles,
 colors and markers.
 
@@ -30,10 +28,10 @@ colors and markers.
 | 3 | `colon_class_metrics_low.png` |
 | 4 | `synthetic_diagnostics_low.png` |
 | 5 | `synthetic_recovery_low.png` |
-| 6 | `colon_diagnostics_high.png` |
-| 7 | `colon_class_metrics_high.png` |
-| 8 | `synthetic_diagnostics_high.png` |
-| 9 | `synthetic_recovery_high.png` |
+| A1 | `colon_diagnostics_high.png` |
+| A2 | `colon_class_metrics_high.png` |
+| A3 | `synthetic_diagnostics_high.png` |
+| A4 | `synthetic_recovery_high.png` |
 
 The files are generated from local experiment bundles under `results/revision/` and baseline results under `results/revision_baselines/` using:
 

@@ -135,8 +135,9 @@ uses the certified warm-start column-generation solver imported from the cpl-net
 SciPy 1.16.3 provides the HiGHS binding it uses. Logistic regression uses feature generation with L-BFGS-B
 on nonnegative signed coefficients, an unpenalized intercept and full-feature KKT checks (tolerance 1e-6).
 
-From the repository root, run the following commands to regenerate the twelve bundles and the manuscript
-tables and figures. The raw bundles under `results/` are excluded from version control.
+To regenerate the workflow diagram, follow the [Figure 1 instructions](paper/figures/README.md#figure-1).
+From the repository root, run the following commands to regenerate the twelve bundles, all tables and
+Figures 2–5 and A1–A4. The raw bundles under `results/` are excluded from version control.
 
 ```bash
 for dataset in colon_cancer synthetic_signal; do
