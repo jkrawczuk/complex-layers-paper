@@ -1,6 +1,24 @@
 # Manuscript Figures
 
+## Figure 1
+
 Figure 1 uses the vector diagram `workflow.pdf`. Its example shows three neurons selecting five features each from an initial pool of 20.
+
+To regenerate the diagram, install ReportLab in your Python environment and run the
+script from the repository root.
+
+```bash
+python -m pip install reportlab==4.4.9
+python scripts/generate_workflow_figure.py
+```
+
+The script writes `paper/figures/workflow.pdf`. Use `--output /path/to/figure.pdf`
+to save a separate copy. By default, it reads fonts from the macOS directory
+`/System/Library/Fonts/Supplemental`. On other systems, use `--font-dir` to specify
+a directory containing `Arial.ttf`, `Arial Bold.ttf`, `Times New Roman.ttf`,
+`Times New Roman Italic.ttf` and `Arial Unicode.ttf`.
+
+## Figures 2 to 9
 
 Figures 2 to 9 are generated as separate PNG files. Each panel is labelled alphabetically
 from left to right, one row at a time. The manuscript captions explain the line styles,
